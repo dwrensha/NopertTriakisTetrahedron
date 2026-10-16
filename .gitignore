@@ -2,4 +2,8 @@
 /.artifacts
 /TriakisKernel/*
 !/TriakisKernel/Main.lean
+!/TriakisKernel/Corner.lean
+/FDKernel/
+/.fd-data/
+/search/target/
 /packs/

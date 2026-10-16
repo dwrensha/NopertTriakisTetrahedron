@@ -102,3 +102,23 @@ buildType = "release"
 name = "cornerAffGen"
 root = "cornerAffGen"
 buildType = "release"
+
+[[lean_exe]]
+name = "fdCheck"
+root = "fdCheck"
+buildType = "release"
+
+[[lean_exe]]
+name = "constructTriakisFD"
+root = "constructTriakisFD"
+buildType = "release"
+
+[[lean_exe]]
+name = "fdKernelGen"
+root = "fdKernelGen"
+buildType = "release"
+
+# The generated kernel-only fixed-direction proof (`fdKernelGen`); not a default target.
+[[lean_lib]]
+name = "FDKernel"
+globs = ["FDKernel.+"]

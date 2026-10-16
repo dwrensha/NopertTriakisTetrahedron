@@ -103,6 +103,47 @@ tables with their roots and generators, and
 [`scripts/gen_kernel_extra.py`](scripts/gen_kernel_extra.py) writes corner table 49 and the
 final module `TriakisKernel/Main.lean`.
 
+## The fixed-direction proof
+
+An alternative to the chart and local tables, following the Cayley-coordinate proof of the
+[Noperthedron](https://github.com/jcreedcmu/Noperthedron), lives in
+[`Noperts/Triakis/FD`](Noperts/Triakis/FD). The corner region (`cornerEps = 3/16` around the
+view `(1,1,0)`) still uses the corner tables.
+
+* The outer view is `n = (1, p, q)` with `0 ≤ q ≤ p ≤ 1`, projected with the basis
+  `(-p, 1, 0), (-q, 0, 1)` of `n^⊥`, so that everything is polynomial in `p, q`; the relative
+  rotation is `Cay(ρ c)` with `c` on a face of the cube (a blow-up of the identity).
+* A leaf is a balanced certificate with *fixed* rational directions: `Σ wₖ = 0` and
+  `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`, checked by tensor Bernstein bounds on integer polynomials; the
+  outer maximizers are checked at the box corners.
+* Around the edge-on view `(1, 9/31, 9/31)` (the edge `p₀q₁`) the view offset and `ρ` are
+  blown up jointly.
+* `FD.not_rupert_of_fd : RootsOK → CornerCovered → ¬ IsRupert exactVerts`.
+
+The certificate tree (54 roots, 122,439 leaves, 6.9 MB) is produced by the floating-point search in
+[`search/`](search) (about a minute on 16 cores; the output is deterministic):
+
+```
+cd search && cargo build --release
+CORNER=0.1875 CW=0.25 DEPTH=60 OUT=../.fd-data/tree.txt ./target/release/triakis-search
+cd ..
+lake build fdCheck constructTriakisFD fdKernelGen
+.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~1 minute
+.lake/build/bin/constructTriakisFD .fd-data/tree.txt packs/corner-v2.pack     # native proof, ~10 minutes
+```
+
+The kernel-only version cuts the tree into 15,922 chunks in 844 generated modules under
+`FDKernel/` and reuses the corner tables (`TriakisKernel/Corner.lean`, which needs the corner
+modules of `scripts/gen_kernel.sh`):
+
+```
+.lake/build/bin/fdKernelGen .fd-data/tree.txt FDKernel 16 20
+lake build FDKernel.Main      # with the corner modules: about 2 h 20 min on 16 cores, 31 CPU-hours
+```
+
+It ends with `Noperts.Triakis.FDK.triakis_not_rupert_fd`, which depends only on
+`[propext, Classical.choice, Quot.sound]`.
+
 ## Other contents
 
 `checkTriakisRows`, `checkCornerPack`, `checkLocalPack`, `triakisDryRun`, `compact*`,
