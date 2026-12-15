@@ -380,6 +380,7 @@ struct Ctx {
     grp: Vec<(M3, bool, u32)>,
     max_depth: usize,
     ncand: usize,
+    ncand2: usize,
     corner: f64,
     look: bool,
     fracs: Vec<f64>,
@@ -705,6 +706,8 @@ fn candidates(ctx: &Ctx, b: &Bx) -> Vec<Cand> {
     cands.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
     let mut out: Vec<Cand> = cands.iter().filter(|c| c.clean).take(ctx.ncand).cloned().collect();
     out.extend(cands.iter().filter(|c| !c.clean).take(ctx.ncand / 2).cloned());
+    // fallback: lower-ranked clean candidates (only reached when the others fail)
+    out.extend(cands.iter().filter(|c| c.clean).skip(ctx.ncand).take(ctx.ncand2).cloned());
     out
 }
 
@@ -963,6 +966,7 @@ fn main() {
         grp,
         max_depth: env("DEPTH", 40.0) as usize,
         ncand: env("NCAND", 8.0) as usize,
+        ncand2: env("NCAND2", 56.0) as usize,
         corner: env("CORNER", 0.0),
         look: env("LOOK", 0.0) > 0.0,
         vblow: [env("EDGE", 1.0 / 32.0), env("CORNERB", 0.0)],

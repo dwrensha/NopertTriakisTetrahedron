@@ -120,26 +120,29 @@ view `(1,1,0)`) still uses the corner tables.
   blown up jointly.
 * `FD.not_rupert_of_fd : RootsOK → CornerCovered → ¬ IsRupert exactVerts`.
 
-The certificate tree (54 roots, 122,439 leaves, 6.9 MB) is produced by the floating-point search in
-[`search/`](search) (about a minute on 16 cores; the output is deterministic):
+The certificate tree (54 roots, 23,979 leaves, 1.2 MB) is produced by the floating-point search in
+[`search/`](search) (about 25 seconds on 16 cores; the output is deterministic):
 
 ```
 cd search && cargo build --release
 CORNER=0.1875 CW=0.25 DEPTH=60 OUT=../.fd-data/tree.txt ./target/release/triakis-search
 cd ..
 lake build fdCheck constructTriakisFD fdKernelGen
-.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~1 minute
+.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~10 seconds
 .lake/build/bin/constructTriakisFD .fd-data/tree.txt packs/corner-v2.pack     # native proof, ~10 minutes
 ```
 
-The kernel-only version cuts the tree into 15,922 chunks in 844 generated modules under
+The kernel-only version cuts the tree into 3,036 chunks in 200 generated modules under
 `FDKernel/` and reuses the corner tables (`TriakisKernel/Corner.lean`, which needs the corner
 modules of `scripts/gen_kernel.sh`):
 
 ```
 .lake/build/bin/fdKernelGen .fd-data/tree.txt FDKernel 16 20
-lake build FDKernel.Main      # with the corner modules: about 2 h 20 min on 16 cores, 31 CPU-hours
+lake build FDKernel.Main
 ```
+
+The fixed-direction modules take about 4 CPU-hours (17 minutes on 16 cores); the corner
+modules account for the rest of the build.
 
 It ends with `Noperts.Triakis.FDK.triakis_not_rupert_fd`, which depends only on
 `[propext, Classical.choice, Quot.sound]`.
