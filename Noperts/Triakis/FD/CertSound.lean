@@ -529,8 +529,4 @@ theorem certOK_sound {b : Box} {ts : List Term} (hok : certOK b ts = true) {x : 
       simpa only [dot3_sub_right] using h1
     exact (mul_nonneg_iff_of_pos_left hD).mp h2
 
-theorem certOKH_sound {b : Box} {ts : List Term} (hok : certOKH b ts = true) {x : ℕ → ℝ}
-    (hx : b.InBox x) : b.Good x := by
-  sorry
-
 end Noperts.Triakis.FD
