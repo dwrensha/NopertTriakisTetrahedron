@@ -5,10 +5,10 @@ public import Noperts.Triakis.FD.Chart
 @[expose] public section
 
 /-!
-# Soundness of the certificate leaves
+# Soundness of the certificate leaves: the real quantities
 
-`certOK_sound`: if `certOK b ts` holds, no reduced atlas pose with chart coordinates in `b` is
-Rupert.
+The real counterparts of the certificate's terms and the soundness of the domination check.
+`certOKH_sound` itself is in `GapSound`.
 -/
 
 namespace Noperts.Triakis.FD
@@ -94,42 +94,6 @@ section
 
 variable {b : Box} {x : ℕ → ℝ}
 
-/-- The real face vector, Cayley vector and directions of a point. -/
-theorem eval_wp (hx : b.InBox x) (w : ℤ × ℤ) :
-    evalD b.den ((CGeo.of b).wp w) (b.unit x) = b.kR * Wvec w (b.pR x) (b.qR x) 0 := by
-  obtain ⟨-, -, hp, hq, -⟩ := eval_cgeo hx
-  have hd := Box.den_pos b
-  simp only [CGeo.wp, CGeo.add, CGeo.of_den, evalD_dadd hd, evalD_dsmul, hp, hq, Wvec]
-  simp; ring
-
-theorem eval_wdotC (hx : b.InBox x) (w : ℤ × ℤ) (X : ℤ × ℤ × ℤ) :
-    evalD b.den ((CGeo.of b).wdotC w X) (b.unit x) =
-      b.kR * dot3 (Wvec w (b.pR x) (b.qR x)) (vecR X) := by
-  have hd := Box.den_pos b
-  obtain ⟨-, hk, -⟩ := eval_cgeo hx
-  simp only [CGeo.wdotC, CGeo.add, CGeo.of_den, CGeo.of_kappa, evalD_dadd hd, evalD_dsmul, evalD_dconst, eval_wp hx, hk]
-  simp [dot3, vecR, Wvec, Box.kR]; ring
-
-theorem eval_wdotP (hx : b.InBox x) (w : ℤ × ℤ) (v : Dy × Dy × Dy) :
-    evalD b.den ((CGeo.of b).wdotP w v) (b.unit x) =
-      b.kR * (Wvec w (b.pR x) (b.qR x) 0 * evalD b.den v.1 (b.unit x) +
-        w.1 * evalD b.den v.2.1 (b.unit x) + w.2 * evalD b.den v.2.2 (b.unit x)) := by
-  have hd := Box.den_pos b
-  obtain ⟨-, hk, -⟩ := eval_cgeo hx
-  simp only [CGeo.wdotP, CGeo.add, CGeo.of_den, CGeo.of_kappa, evalD_dadd hd, evalD_dmul, evalD_dsmul, eval_wp hx, hk,
-    Box.kR]
-  push_cast; ring
-
-theorem eval_sum (hx : b.InBox x) (l : List Dy) :
-    evalD b.den ((CGeo.of b).sum l) (b.unit x) = (l.map (evalD b.den · (b.unit x))).sum := by
-  have hd := Box.den_pos b
-  induction l with
-  | nil => simp [CGeo.sum]
-  | cons a l ih =>
-    show evalD b.den ((CGeo.of b).add a ((CGeo.of b).sum l)) (b.unit x) = _
-    rw [CGeo.add, CGeo.of_den, evalD_dadd hd, ih, List.map_cons, List.sum_cons]
-
-/-- The vertices, unscaled. -/
 noncomputable def V (i : ℕ) : ℝ³ := (1 / 40 : ℝ) • vecR (vtx i)
 
 theorem V_eq (k : Fin 8) : V k = exactVertex k := by
@@ -165,59 +129,12 @@ theorem vtx_cast (i : ℕ) : ((vtx i).1 : ℝ) = 40 * V i 0 ∧ ((vtx i).2.1 : �
     ((vtx i).2.2 : ℝ) = 40 * V i 2 := by
   simp [V, vecR]
 
-theorem eval_termWS (hx : b.InBox x) (t : Term) :
-    evalD b.den ((CGeo.of b).termWS t) (b.unit x) = 40 * b.kR * wsR b x t := by
-  rw [CGeo.termWS, eval_wdotC hx, vecR_vtx', dot3_smul_right, wsR]; ring
-
-theorem eval_wdotC_V (hx : b.InBox x) (y : Term × ℕ) :
-    evalD b.den ((CGeo.of b).wdotC y.1.w (vtx y.2)) (b.unit x) = 40 * b.kR * wtR b x y := by
-  rw [eval_wdotC hx, vecR_vtx', dot3_smul_right, wtR]; ring
-
-theorem eval_cdot (hx : b.InBox x) (i : ℕ) :
-    evalD b.den ((CGeo.of b).cdot (vtx i)) (b.unit x) =
-      40 * (b.cR x 0 * V i 0 + b.cR x 1 * V i 1 + b.cR x 2 * V i 2) := by
-  obtain ⟨-, -, -, -, hc0, hc1, hc2, -⟩ := eval_cgeo hx
-  have hd := Box.den_pos b
-  obtain ⟨h0, h1, h2⟩ := vtx_cast i
-  simp only [CGeo.cdot, CGeo.lin3, CGeo.add, CGeo.of_den, evalD_dadd hd, evalD_dsmul, hc0, hc1,
-    hc2, h0, h1, h2]
-  ring
-
-theorem eval_termQuad (hx : b.InBox x) (t : Term) :
-    evalD b.den ((CGeo.of b).termQuad t) (b.unit x) = 40 * b.kR * quadR b x t := by
-  obtain ⟨-, -, -, -, hc0, hc1, hc2, -⟩ := eval_cgeo hx
-  rw [CGeo.termQuad, evalD_dmul, eval_wdotP hx, eval_cdot hx, hc0, hc1, hc2, quadR]
-  simp [Wvec]; ring
-
-theorem eval_termLin (hx : b.InBox x) (t : Term) :
-    evalD b.den ((CGeo.of b).termLin t) (b.unit x) = 40 * b.kR * linR b x t := by
-  obtain ⟨-, -, -, -, hc0, hc1, hc2, -⟩ := eval_cgeo hx
-  have hd := Box.den_pos b
-  obtain ⟨h0, h1, h2⟩ := vtx_cast t.s
-  rw [CGeo.termLin, eval_wdotP hx]
-  simp only [CGeo.ccross, CGeo.add, CGeo.of_den, evalD_dadd hd, evalD_dsmul, Int.cast_neg, hc0,
-    hc1, hc2, h0, h1, h2, linR]
-  simp [Wvec]; ring
-
 theorem sum_termR (ts : List Term) :
     (ts.map (termR b x)).sum =
       (1 - b.ρR x ^ 2 * (b.cR x 0 ^ 2 + b.cR x 1 ^ 2 + b.cR x 2 ^ 2)) * (ts.map (wsR b x)).sum +
         2 * b.ρR x ^ 2 * (ts.map (quadR b x)).sum + 2 * b.ρR x * (ts.map (linR b x)).sum := by
   show (ts.map fun t => termR b x t).sum = _
   simp only [termR, List.sum_map_add, List.sum_map_mul_left]
-
-theorem eval_disp (hx : b.InBox x) (ts : List Term) (us : List ℕ) :
-    evalD b.den ((CGeo.of b).disp ts us) (b.unit x) =
-      40 * b.kR * ((ts.map (termR b x)).sum -
-        (1 + b.ρR x ^ 2 * (b.cR x 0 ^ 2 + b.cR x 1 ^ 2 + b.cR x 2 ^ 2)) *
-        ((ts.zip us).map (wtR b x)).sum) := by
-  have hd := Box.den_pos b
-  obtain ⟨-, -, -, -, -, -, -, hρ, hρ2, hρ2cc⟩ := eval_cgeo hx
-  simp only [CGeo.disp, CGeo.add, CGeo.of_den, evalD_dadd hd, evalD_dsmul, evalD_dmul,
-    eval_sum hx, List.map_map, Function.comp_def, eval_termWS hx, eval_wdotC_V hx,
-    eval_termQuad hx, eval_termLin hx, hρ, hρ2, hρ2cc, List.sum_map_mul_left, sum_termR]
-  push_cast
-  ring
 
 end
 
@@ -374,45 +291,6 @@ theorem domCorners_sound {b : Box} {w : ℤ × ℤ} {X : ℤ × ℤ × ℤ}
   obtain ⟨l4, h4⟩ := hx 4 (by norm_num)
   exact ml3_nonneg P (fun ua ub uc => by simpa [cornerR] using hc ua ub uc) l0 h0 l1 h1 l4 h4
 
-/-! ### Stripping a factor `x₀` -/
-
-theorem eval_stripOnce (b : Box) (f : P) (t : ℕ → ℝ) :
-    eval 5 f t = eval 5 (stripOnce b f) t ∨
-      (b.jt ≠ 0 ∧ b.l 0 = 0 ∧ eval 5 f t = t 0 * eval 5 (stripOnce b f) t) := by
-  unfold stripOnce
-  split
-  · rename_i hc
-    obtain ⟨hjt, hl⟩ := hc
-    split
-    · rename_i c rest hf
-      split
-      · rename_i hz
-        right
-        refine ⟨hjt, hl, ?_⟩
-        rw [eval_succ, eval_succ, hf, toL_ofL, evalL_cons, eval_of_isZero 4 c hz, zero_add]
-      · left; rfl
-    · left; rfl
-  · left; rfl
-
-theorem eval_strip (b : Box) (t : ℕ → ℝ) : ∀ (k : ℕ) (f : P),
-    ∃ j : ℕ, eval 5 f t = t 0 ^ j * eval 5 (strip b k f) t ∧ (0 < j → b.jt ≠ 0 ∧ b.l 0 = 0)
-  | 0, f => ⟨0, by simp [strip], by simp⟩
-  | k + 1, f => by
-    obtain ⟨j, hj, hjc⟩ := eval_strip b t k (stripOnce b f)
-    rcases eval_stripOnce b f t with h | ⟨hjt, hl, h⟩
-    · exact ⟨j, by rw [h, hj]; rfl, hjc⟩
-    · exact ⟨j + 1, by rw [h, hj, pow_succ]; simp only [strip]; ring, fun _ => ⟨hjt, hl⟩⟩
-
-theorem eval_nonneg_of_strip {b : Box} {x : ℕ → ℝ} (hx : b.InBox x) (k : ℕ) (f : Dy)
-    (h : nonnegB 5 (strip b k f.1) = true) : 0 ≤ evalD b.den f (b.unit x) := by
-  obtain ⟨j, hj, -⟩ := eval_strip b (b.unit x) k f.1
-  have h0 := (Box.unit_mem hx 0 (by norm_num)).1
-  have := nonnegB_sound 5 _ h (b.unit x) (Box.unit_mem hx)
-  have hd : (0 : ℝ) < b.den := by exact_mod_cast Box.den_pos b
-  unfold evalD
-  rw [hj]
-  exact div_nonneg (mul_nonneg (pow_nonneg h0 _) this) (pow_nonneg hd.le _)
-
 /-! ### Lists -/
 
 theorem mem_choices : ∀ (L : List (List ℕ)) (c : List ℕ), c.length = L.length →
@@ -440,93 +318,5 @@ theorem zip_ofFn_sum {α β : Type} (ts : List α) (T : Fin ts.length → β) (f
   apply List.ext_getElem
   · simp
   · intro n h1 h2; simp
-
-theorem certOK_sound {b : Box} {ts : List Term} (hok : certOK b ts = true) {x : ℕ → ℝ}
-    (hx : b.InBox x) : b.Good x := by
-  intro P hP hred offset
-  simp only [certOK, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff,
-    List.all_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.or_eq_true, List.any_eq_true,
-    List.contains_iff_mem, List.mem_range] at hok
-  obtain ⟨⟨⟨⟨⟨⟨⟨hne, hw0⟩, -⟩, hs1⟩, hs2⟩, hidx⟩, hdomi⟩, hdisp⟩ := hok
-  have hm : 0 < ts.length := List.length_pos_iff.mpr hne
-  let tm : Fin ts.length → Term := fun i => ts[i]
-  have tm_mem : ∀ i, tm i ∈ ts := fun i => List.getElem_mem _
-  let W : Fin ts.length → ℝ³ := fun i => Wvec (tm i).w (b.pR x) (b.qR x)
-  let S : Fin ts.length → Fin 8 := fun i => ⟨(tm i).s, (hidx _ (tm_mem i)).1.1⟩
-  have hT : ∀ i, ∃ u : Fin 8, (u : ℕ) ∈ (tm i).ts ∧ ∀ u' : Fin 8, (u' : ℕ) ∈ (tm i).ts →
-      dot3 (W i) (exactVertex u') ≤ dot3 (W i) (exactVertex u) := by
-    intro i
-    let F : Finset (Fin 8) := Finset.univ.filter (fun u => (u : ℕ) ∈ (tm i).ts)
-    have hF : F.Nonempty := by
-      obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ (hidx _ (tm_mem i)).2
-      exact ⟨⟨a, (hidx _ (tm_mem i)).1.2 a ha⟩, by simp [F, ha]⟩
-    obtain ⟨u, hu, hmax⟩ := F.exists_max_image (fun u => dot3 (W i) (exactVertex u)) hF
-    exact ⟨u, by simpa [F] using hu, fun u' hu' => hmax u' (by simp [F, hu'])⟩
-  choose T hTmem hTmax using hT
-  have hsumR : ∀ f : ℤ × ℤ → ℤ, List.foldl (fun a t => a + f t.w) 0 ts = 0 →
-      ∑ i, ((f (tm i).w : ℤ) : ℝ) = 0 := by
-    intro f hf
-    rw [foldl_add_eq (fun t : Term => f t.w), zero_add] at hf
-    have h := Fin.sum_univ_fun_getElem ts (fun t : Term => ((f t.w : ℤ) : ℝ))
-    calc _ = (ts.map (fun t : Term => ((f t.w : ℤ) : ℝ))).sum := h
-      _ = 0 := by
-        rw [show ts.map (fun t : Term => ((f t.w : ℤ) : ℝ)) =
-          (ts.map fun t : Term => f t.w).map (fun q : ℤ => (q : ℝ)) by simp [List.map_map],
-          ← Int.cast_list_sum, hf, Int.cast_zero]
-  apply not_rupertPose_of_fixed P offset W S T hm
-  · intro i; exact viewDot_Wvec hP _
-  · intro i; exact Wvec_ne (hw0 _ (tm_mem i)) _ _
-  · have h1 := hsumR (·.1) hs1
-    have h2 := hsumR (·.2) hs2
-    ext j
-    fin_cases j <;> simp [W, Wvec, Finset.sum_sub_distrib, ← Finset.sum_mul, h1, h2]
-  · intro i k
-    by_cases hk : (k : ℕ) ∈ (tm i).ts
-    · exact hTmax i k hk
-    · obtain ⟨u, hu, hdc⟩ := (hdomi (tm i) (tm_mem i) k k.isLt).resolve_left hk
-      have hu8 : u < 8 := (hidx _ (tm_mem i)).1.2 u hu
-      have h := domCorners_sound hdc hx
-      rw [vecR_vsub, dot3_sub_right, vecR_vtx' u, vecR_vtx' k, dot3_smul_right,
-        dot3_smul_right, show (u : ℕ) = ((⟨u, hu8⟩ : Fin 8) : ℕ) from rfl, V_eq, V_eq] at h
-      have := hTmax i ⟨u, hu8⟩ hu
-      change dot3 (W i) (exactVertex k) ≤ _
-      simp only [W] at this ⊢
-      linarith
-  · obtain ⟨-, -, -, hPx, hPy, hPz⟩ := hP
-    let c : List ℕ := List.ofFn (fun i => (T i : ℕ))
-    have hc : c ∈ choices (ts.map (·.ts)) := by
-      apply mem_choices _ c (by simp [c])
-      intro i h1 h2
-      simpa [c, tm] using hTmem ⟨i, by simpa [c] using h1⟩
-    have h0 := eval_nonneg_of_strip hx 1 _ (hdisp c hc)
-    rw [eval_disp hx] at h0
-    have hκ : (0 : ℝ) < b.kR := by unfold Box.kR Box.kappa; split <;> norm_num
-    have h1 := (mul_nonneg_iff_of_pos_left (by positivity)).mp h0
-    set D := 1 + b.ρR x ^ 2 * (b.cR x 0 ^ 2 + b.cR x 1 ^ 2 + b.cR x 2 ^ 2) with hDdef
-    have hD : 0 < D := by positivity
-    have hdenom : cayleyDenom (b.ρR x * b.cR x 0) (b.ρR x * b.cR x 1) (b.ρR x * b.cR x 2) = D := by
-      simp only [cayleyDenom, hDdef]; ring
-    -- each term
-    have hterm : ∀ i, termR b x (tm i) =
-        D * dot3 (W i) ((cayleyMatrix P.x P.y P.z).toEuclideanLin (exactVertex (S i))) := by
-      intro i
-      rw [hPx, hPy, hPz]
-      simp only [Box.rR]
-      have := denom_dot_cayley (b.ρR x) (b.cR x) (W i) (exactVertex (S i))
-      rw [hdenom] at this
-      rw [this, termR, wsR, quadR, linR, show V (tm i).s = exactVertex (S i) from V_eq (S i)]
-      simp only [W]; ring
-    have hz : ((ts.zip c).map (wtR b x)).sum = ∑ i, dot3 (W i) (exactVertex (T i)) := by
-      rw [zip_ofFn_sum ts (fun i => (T i : ℕ))]
-      apply Finset.sum_congr rfl; intro i _
-      simp only [wtR, V_eq]; rfl
-    have ht : (ts.map (termR b x)).sum = ∑ i, termR b x (tm i) :=
-      (Fin.sum_univ_fun_getElem ts (termR b x)).symm
-    rw [hz, ht, Finset.sum_congr rfl (fun i _ => hterm i), ← Finset.mul_sum, ← mul_sub,
-      ← Finset.sum_sub_distrib] at h1
-    have h2 : 0 ≤ D * ∑ i, dot3 (W i)
-        ((cayleyMatrix P.x P.y P.z).toEuclideanLin (exactVertex (S i)) - exactVertex (T i)) := by
-      simpa only [dot3_sub_right] using h1
-    exact (mul_nonneg_iff_of_pos_left hD).mp h2
 
 end Noperts.Triakis.FD

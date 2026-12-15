@@ -40,32 +40,6 @@ theorem chamber_pq {P : AtlasPose ℝ} {p q : ℝ} {r : Fin 3 → ℝ} (hP : Mat
   · nlinarith
   · nlinarith
 
-/-- A positive polynomial (after stripping `x₀`) is positive at the point, unless the point
-has relative rotation `I`. -/
-theorem pos_or_zero {b : Box} {x : ℕ → ℝ} (hx : b.InBox x) (k : ℕ) (f : Dy)
-    (h : posB 5 (strip b k f.1) = true) :
-    0 < evalD b.den f (b.unit x) ∨ ∀ i, b.rR x i = 0 := by
-  obtain ⟨j, hj, hjc⟩ := eval_strip b (b.unit x) k f.1
-  have hpos := posB_sound 5 _ h (b.unit x) (Box.unit_mem hx)
-  have hd : (0 : ℝ) < b.den := by exact_mod_cast Box.den_pos b
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · left; unfold evalD; rw [hj]; simpa using div_pos hpos (pow_pos hd _)
-  · obtain ⟨hjt, hl0⟩ := hjc hj0
-    have h0 := (Box.unit_mem hx 0 (by norm_num)).1
-    rcases h0.lt_or_eq with h0 | h0
-    · left; unfold evalD; rw [hj]; exact div_pos (mul_pos (pow_pos h0 _) hpos) (pow_pos hd _)
-    · right
-      have hx0 : x 0 = 0 := by
-        have := Box.eval_var hx (i := 0) (by norm_num)
-        rw [evalD, Box.var, eval_affine 5 0 (by norm_num), ← h0, Box.A_eq (by norm_num), hl0] at this
-        simpa using this.symm
-      intro i
-      simp only [Box.rR, Box.ρR]
-      rcases hj' : b.jt with _ | _ | j'
-      · exact absurd hj' hjt
-      · simp [hx0]
-      · simp [hx0]
-
 /-! ### The flip inequality -/
 
 theorem trace_halfTurnOf_mul (v : Fin 3 → ℝ) (M : Matrix (Fin 3) (Fin 3) ℝ) :
@@ -101,33 +75,6 @@ theorem symQ_eq (k : ℕ) (hk : k < 24) (l j : ℕ) (hl : l < 3) (hj : j < 3) :
   rw [show ((symMatrix ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩).num : ℝ) =
       (((symMatrix ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩).num : ℚ) : ℝ) by push_cast; rfl, h1]
   rfl
-
-theorem eval_flipPoly {b : Box} {x : ℕ → ℝ} (hx : b.InBox x) (k : ℕ) (hk : k < 24) :
-    let r := b.rR x
-    let N := cayleyNumeratorMatrix (r 0) (r 1) (r 2)
-    let G := symReal ⟨k, hk⟩
-    let n : Fin 3 → ℝ := ![1, b.pR x, b.qR x]
-    evalD b.den (flipPoly (Geo.of b) k) (b.unit x) =
-      b.kR ^ 2 * (2 * (n ⬝ᵥ ((N * G) *ᵥ n)) - (1 + b.pR x ^ 2 + b.qR x ^ 2) *
-        (Matrix.trace (N * G) + Matrix.trace N)) := by
-  intro r N G n
-  have hd := Box.den_pos b
-  obtain ⟨-, hk', hp, hq, -, h00, h01, h02, h10, h11, h12, h20, h21, h22⟩ := eval_geo hx
-  have e := fun l j hl hj => symQ_eq k hk l j hl hj
-  simp only [flipPoly, Geo.add, Geo.sub, Geo.of_den, Geo.of_kappa, List.range_succ,
-    List.range_zero, List.nil_append, List.foldl_cons, List.foldl_nil, List.cons_append,
-    evalD_dadd hd, evalD_dmul, evalD_dsmul, evalD_dconst, Geo.Nij, entry, hp, hq,
-    h00, h01, h02, h10, h11, h12, h20, h21, h22,
-    e 0 0 (by norm_num) (by norm_num), e 0 1 (by norm_num) (by norm_num),
-    e 0 2 (by norm_num) (by norm_num), e 1 0 (by norm_num) (by norm_num),
-    e 1 1 (by norm_num) (by norm_num), e 1 2 (by norm_num) (by norm_num),
-    e 2 0 (by norm_num) (by norm_num), e 2 1 (by norm_num) (by norm_num),
-    e 2 2 (by norm_num) (by norm_num)]
-  simp only [n, N, G, dotProduct, Matrix.mulVec, Matrix.mul_apply, Matrix.trace, Matrix.diag,
-    Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Box.kR]
-  push_cast
-  ring
 
 /-! ### Domain leaves -/
 

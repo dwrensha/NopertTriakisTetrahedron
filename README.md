@@ -114,8 +114,10 @@ view `(1,1,0)`) still uses the corner tables.
   `(-p, 1, 0), (-q, 0, 1)` of `n^⊥`, so that everything is polynomial in `p, q`; the relative
   rotation is `Cay(ρ c)` with `c` on a face of the cube (a blow-up of the identity).
 * A leaf is a balanced certificate with *fixed* rational directions: `Σ wₖ = 0` and
-  `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`, checked by tensor Bernstein bounds on integer polynomials; the
-  outer maximizers are checked at the box corners.
+  `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`. The inequality is written in the homogenized box coordinates
+  `zᵢ = tᵢ / (1 - tᵢ)`, where its coefficients are the tensor Bernstein coefficients, and is
+  evaluated once at powers of a large base (Kronecker packing): one big-integer computation
+  whose digits must all be nonnegative. The outer maximizers are checked at the box corners.
 * Around the edge-on view `(1, 9/31, 9/31)` (the edge `p₀q₁`) the view offset and `ρ` are
   blown up jointly.
 * `FD.not_rupert_of_fd : RootsOK → CornerCovered → ¬ IsRupert exactVerts`.
@@ -128,7 +130,7 @@ cd search && cargo build --release
 CORNER=0.1875 CW=0.25 DEPTH=60 OUT=../.fd-data/tree.txt ./target/release/triakis-search
 cd ..
 lake build fdCheck constructTriakisFD fdKernelGen
-.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~10 seconds
+.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~13 seconds
 .lake/build/bin/constructTriakisFD .fd-data/tree.txt packs/corner-v2.pack     # native proof, ~10 minutes
 ```
 
@@ -141,8 +143,9 @@ modules of `scripts/gen_kernel.sh`):
 lake build FDKernel.Main
 ```
 
-The fixed-direction modules take about 4 CPU-hours (17 minutes on 16 cores); the corner
-modules account for the rest of the build.
+The fixed-direction modules alone (`lake build +FDKernel.R0 … +FDKernel.R53`) take about
+52 CPU-minutes (under 4 minutes on 16 cores, 12 GB peak); the corner modules account for the
+rest of the build.
 
 It ends with `Noperts.Triakis.FDK.triakis_not_rupert_fd`, which depends only on
 `[propext, Classical.choice, Quot.sound]`.
