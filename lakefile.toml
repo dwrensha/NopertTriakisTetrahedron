@@ -1,5 +1,5 @@
 name = "Noperts"
-defaultTargets = ["Noperts"]
+defaultTargets = ["Noperts", "FDKernel"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -18,25 +18,18 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
+# Compile the exact checker without linking the geometry library or Mathlib.
+[[lean_lib]]
+name = "FDChecker"
+
 [[lean_lib]]
 name = "Noperts"
 
-[[lean_exe]]
-name = "fdCheck"
-root = "fdCheck"
+# Native Lean search for the elaborator.
+[[lean_lib]]
+name = "FDSearch"
+precompileModules = true
 buildType = "release"
 
-[[lean_exe]]
-name = "constructTriakisFD"
-root = "constructTriakisFD"
-buildType = "release"
-
-[[lean_exe]]
-name = "fdKernelGen"
-root = "fdKernelGen"
-buildType = "release"
-
-# The generated kernel-only fixed-direction proof (`fdKernelGen`); not a default target.
 [[lean_lib]]
 name = "FDKernel"
-globs = ["FDKernel.+"]

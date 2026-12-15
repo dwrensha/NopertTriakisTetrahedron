@@ -68,8 +68,11 @@ theorem symMatrix_den : ∀ (k : SymIndex) (i j : Fin 3), (symMatrix k i j).den 
 
 theorem symQ_eq (k : ℕ) (hk : k < 24) (l j : ℕ) (hl : l < 3) (hj : j < 3) :
     ((symZ k l j : ℤ) : ℝ) = symReal ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩ := by
-  have h1 := Rat.coe_int_num_of_den_eq_one (symMatrix_den ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩)
-  simp only [symZ, hk, hl, hj, and_self, dif_pos, symReal, Matrix.map_apply]
+  have hsym : ∀ (g : SymIndex) (i j : Fin 3), symZ g i j = (symMatrix g i j).num := by
+    decide +kernel
+  have h1 := Rat.intCast_num_of_den_eq_one (symMatrix_den ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩)
+  rw [hsym ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩]
+  simp only [symReal, Matrix.map_apply]
   rw [show ((symMatrix ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩).num : ℝ) =
       (((symMatrix ⟨k, hk⟩ ⟨l, hl⟩ ⟨j, hj⟩).num : ℚ) : ℝ) by push_cast; rfl, h1]
   rfl

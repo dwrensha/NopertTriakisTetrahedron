@@ -65,4 +65,3 @@ import Noperts.Triakis.SelfShadow
 import Noperts.Triakis.Symmetry
 import Noperts.Triakis.Vertices
 import Noperts.Triakis.FD.Corner
-import Noperts.Triakis.FD.KernelLoad

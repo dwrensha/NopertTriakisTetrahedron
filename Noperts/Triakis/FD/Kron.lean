@@ -1,6 +1,6 @@
 module
 
-public import Noperts.Triakis.FD.Checker
+public import FDChecker
 public import Noperts.Triakis.FD.DPolySound
 public import Mathlib.Topology.Algebra.Order.Polynomial
 public import Mathlib.Analysis.SpecificLimits.Basic
@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Soundness of the Kronecker-packed sign tests
 
-`Ex.nonneg e` and `Ex.pos j0 e` (in `Checker.lean`) read the signs of the coefficients of the
+`Ex.nonneg e` and `Ex.pos j0 e` (in `FDChecker.lean`) read the signs of the coefficients of the
 polynomial `e` in `z₀ … z₄` off one integer. Here `zᵢ = tᵢ / (1 - tᵢ)`, so that
 `∏ (1 - tᵢ)^{dᵢ} · e(z)` is `e` in tensor Bernstein form; it extends continuously to the closed
 cube, where it is nonnegative (positive) once the coefficients are.

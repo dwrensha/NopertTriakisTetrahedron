@@ -8,7 +8,7 @@ This project formally proves that the 11/20 triakis tetrahedron
 does not have the [Rupert property](https://en.wikipedia.org/wiki/Prince_Rupert%27s_cube).
 This polyhedron was [suggested by Tony Zeng](https://arxiv.org/pdf/2604.26531) as a candidate
 for the simplest possible such "Nopert".
-(It is not to be confused with the [Catalan triakis tetrahedon](https://en.wikipedia.org/wiki/Triakis_tetrahedron),
+(It is not to be confused with the [Catalan triakis tetrahedron](https://en.wikipedia.org/wiki/Triakis_tetrahedron),
 which might more verbosely be referred to as the "3/5 triakis tetrahedron".)
 
 Our main formal assertion is `¬ IsRupert exactVerts`, where `IsRupert` is the Mathlib-only definition in
@@ -21,34 +21,43 @@ its infrastructure.
 
 ## Checking the proof
 
-Install [Lean](https://lean-lang.org/install/manual/) and Rust with Cargo, then run
+Install [Lean](https://lean-lang.org/install/manual/), clone this project, then run
 
 ```sh
 lake exe cache get
-scripts/prove_fd.sh
+lake build
 ```
 
-The first command downloads prebuilt Mathlib. The script runs the fixed-direction search,
-generates Lean modules under `FDKernel/`, and checks the full theorem
-`Noperts.Triakis.FDK.triakis_not_rupert_fd : ¬ IsRupert exactVerts`. The final
-`#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`.
-The kernel checks all certificates, including the ones found by floating-point search.
-No certificate packs or Python installation are needed. Plain `lake build` builds the library.
+The first command downloads prebuilt Mathlib. The default build runs the search
+in Lean and checks the full theorem in [FDKernel/Main.lean](FDKernel/Main.lean).
+There are no external certificate files or code generation steps.
+Only Lean and its project dependencies are required.
 
-On a 16-core machine a clean run of `scripts/prove_fd.sh` took **47 CPU-minutes**
-(4 minutes 37 seconds elapsed). This includes the Rust build, search, Lean project
-build and kernel verification, with Mathlib and other dependencies already built.
-Peak sampled memory was about 11 GiB across processes (proportional set size).
+```lean
+import FDKernel.Main
+
+#check (Noperts.Triakis.FDK.triakis_not_rupert_fd : ¬ IsRupert Noperts.Triakis.exactVerts)
+#print axioms Noperts.Triakis.FDK.triakis_not_rupert_fd
+```
+
+The final module prints the three standard axioms `propext`, `Classical.choice` and
+`Quot.sound`. The kernel checks all certificates found by floating-point search.
+
+On a 16-core machine, a clean `lake build` took **3 minutes 7 seconds** elapsed
+(36.6 CPU-minutes), with peak sampled memory of about 7 GiB across processes
+(proportional set size). This includes compiling the Lean search, finding the
+certificates, building the library and checking the proof. Mathlib and the
+other dependencies were already built.
 
 ## How the fixed-direction proof works
 
 * The outer view is `n = (1, p, q)` with `0 ≤ q ≤ p ≤ 1`. Projection uses the basis
   `(-p, 1, 0), (-q, 0, 1)` of `n^⊥`, so everything is polynomial in `p, q`. The relative
   rotation is `Cay(ρ c)` with `c` on a face of the cube.
-* The [Rust search](search) subdivides boxes until it can exclude them from the domain,
+* The [Lean search](FDSearch.lean) subdivides boxes until it can exclude them from the domain,
   hand them to a special case, or find a balanced certificate with fixed rational
   directions satisfying `Σ wₖ = 0` and `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`.
-  The [checker](Noperts/Triakis/FD/Checker.lean) checks outer maximizers at the box corners.
+  The [checker](FDChecker.lean) checks outer maximizers at the box corners.
   In homogenized box coordinates `zᵢ = tᵢ / (1 - tᵢ)`, the coefficients of the inequality
   are the tensor Bernstein coefficients up to positive binomial factors.
   [Kronecker substitution](Noperts/Triakis/FD/Kron.lean)
@@ -67,30 +76,27 @@ Peak sampled memory was about 11 GiB across processes (proportional set size).
   as a positive multiple of a gap plus a sum of nonnegative terms. The
   [identity checker](Noperts/Triakis/FD/Identity.lean) verifies the polynomial equality exactly.
 
-The search produces 54 roots and 18,721 leaves in `.fd-data/tree.txt` (about 0.9 MB).
-[`fdKernelGen`](fdKernelGen.lean) splits the trees into 2,297 chunks across 164 modules
-for parallel checking. [TreeSound.lean](Noperts/Triakis/FD/TreeSound.lean) proves that
-these checks, together with `corner_good`, suffice.
+### Parallel kernel checking
 
-### Running the stages separately
+The search covered 54 root boxes with 18,721 leaves in a reference run.
+Lake compiles [FDSearch.lean](FDSearch.lean) for the elaborator. At each box the
+search ranks triples of directions by their projected support gaps at the midpoint.
+It rounds all but the last weighted direction to dyadic rationals and chooses the
+last to make the sum exactly zero. The search tests the resulting certificate
+with the same integer predicate used by the kernel.
 
-```sh
-mkdir -p .fd-data
-cargo build --release --manifest-path search/Cargo.toml
-OUT=.fd-data/tree.txt search/target/release/triakis-search
-lake build fdKernelGen
-.lake/build/bin/fdKernelGen .fd-data/tree.txt FDKernel 16 20
-lake build FDKernel.Main
-```
+[Prove.lean](FDKernel/Prove.lean) splits the work into 16 batches. Each worker
+searches one piece at a time, then asks the kernel to check trees of at most
+16 leaves by reflexivity. It joins these proofs with `certified_split`.
+[All.lean](FDKernel/All.lean) reassembles the pieces and checks coverage of the
+entire root list. [TreeSound.lean](Noperts/Triakis/FD/TreeSound.lean) connects
+the checked trees and `corner_good` to the geometric statement.
 
-For a faster check after the search, the native proof trusts the Lean compiler as
-`native_decide` does. Both tools take just the tree file.
+* `lake build Noperts` checks the general soundness proof and the corner argument.
+* `lake build FDKernel.Batch0` runs one batch. Lake caches each batch separately.
+* `lake build` checks all batches and the final theorem.
 
-```sh
-lake build fdCheck constructTriakisFD
-.lake/build/bin/fdCheck .fd-data/tree.txt
-.lake/build/bin/constructTriakisFD .fd-data/tree.txt
-```
+### Rediscovering the corner identities
 
 To rediscover the 18 identities, run the optional generator with NumPy and SciPy.
 It uses linear programming to select products of inequalities, then solves for the

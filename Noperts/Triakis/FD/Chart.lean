@@ -1,6 +1,6 @@
 module
 
-public import Noperts.Triakis.FD.Checker
+public import FDChecker
 public import Noperts.Triakis.FD.DPolySound
 public import Noperts.Triakis.FD.FixedDir
 

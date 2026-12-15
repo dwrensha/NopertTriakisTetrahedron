@@ -1,8 +1,5 @@
 module
 
-public import Noperts.Triakis.FD.DPoly
-public import Noperts.Triakis.Symmetry
-
 @[expose] public section
 
 /-!
@@ -35,7 +32,9 @@ digit of the result must be nonnegative (`Ex.nonneg`) or positive (`Ex.pos`).
 
 namespace Noperts.Triakis.FD
 
-open DP
+local notation "ℕ" => Nat
+local notation "ℤ" => Int
+local notation "ℚ" => Rat
 
 /-! ### Data -/
 
@@ -351,9 +350,17 @@ def certOKH (b : Box) (ts : List Term) : Bool :=
   -- the displacement, for every choice of outer vertices
   (choices (ts.map (·.ts))).all fun us => (gapE b ts us).nonneg
 
-/-- `symMatrix` entries -/
-def symZ (k : ℕ) (i j : ℕ) : ℤ :=
-  if h : k < 24 ∧ i < 3 ∧ j < 3 then (symMatrix ⟨k, h.1⟩ ⟨i, h.2.1⟩ ⟨j, h.2.2⟩).num else 0
+/-- The same signed permutations as `symMatrix`, without matrix dependencies.
+The first three permutations are even and the last three odd. -/
+def symZ (k i j : ℕ) : ℤ :=
+  let col := if k < 12 then (i + k / 4) % 3 else (k / 4 + 3 - i) % 3
+  let a : ℤ := if k % 4 < 2 then 1 else -1
+  let b : ℤ := if k % 2 = 0 then 1 else -1
+  if j ≠ col then 0 else
+    match i with
+    | 0 => a
+    | 1 => b
+    | _ => if k < 12 then a*b else -(a*b)
 
 def absLo (lo hi : ℚ) : ℚ := if 0 < lo then lo else if hi < 0 then -hi else 0
 
@@ -424,36 +431,26 @@ inductive Tree where
   | hole (k : ℕ)
   | dom (k : ℕ)
   | cert (ts : List Term)
-  | fail
-  /-- a subtree checked elsewhere -/
-  | ext
 
 def Tree.check (b : Box) : Tree → Bool
   | .split i l r => decide (i < 5) && l.check (b.split i).1 && r.check (b.split i).2
   | .hole k => holeOK b k
   | .dom k => domOK b k
   | .cert ts => certOKH b ts
-  | .fail => false
-  | .ext => true
 
-/-- The boxes of the `ext` leaves. -/
-def Tree.exts (b : Box) : Tree → List Box
-  | .split i l r => l.exts (b.split i).1 ++ r.exts (b.split i).2
-  | .ext => [b]
-  | _ => []
+/-- Each piece exports only the existence of an accepted tree. -/
+def Certified (b : Box) : Prop := ∃ t : Tree, t.check b = true
 
-/-- A path of splits `(variable, upper half)` from a box. -/
-abbrev Path := List (ℕ × Bool)
+theorem certified_chunk (b : Box) (t : Tree) (h : t.check b = true) : Certified b :=
+  ⟨t, h⟩
 
-def Box.follow (b : Box) : Path → Box
-  | [] => b
-  | (i, up) :: p => (if up then (b.split i).2 else (b.split i).1).follow p
+theorem certified_split (b : Box) (i : ℕ) (hi : decide (i < 5) = true)
+    (hl : Certified (b.split i).1) (hr : Certified (b.split i).2) : Certified b := by
+  obtain ⟨l, hl⟩ := hl
+  obtain ⟨r, hr⟩ := hr
+  exact ⟨.split i l r, by simp [Tree.check, hi, hl, hr]⟩
 
-/-- A chunk: the tree checks at the end of the path, with no `ext` leaves. -/
-def chunkOK (b : Box) (p : Path) (t : Tree) : Bool :=
-  t.check (b.follow p) && (t.exts (b.follow p)).isEmpty
-
-/-- The roots, in the order of the search's export. -/
+/-- The plain root and eight joint roots on each face. -/
 def roots : List Box :=
   (List.range 6).flatMap fun f =>
     { face := f, vc := 0, jt := 0, lo := [0, 0, -1, -1, 0], hi := [1, 1, 1, 1, 1] } ::
@@ -462,38 +459,5 @@ def roots : List Box :=
 
 /-- The `r`-th root. -/
 def rootBox (r : ℕ) : Box := roots.getD r ⟨0, 0, 0, [], []⟩
-
-/-! ### Parsing the search's token stream -/
-
-def parseInt (s : String) : Option ℤ :=
-  if s.startsWith "-" then (s.drop 1).toString.toNat?.map (fun n => -(n : ℤ)) else s.toNat?.map (·)
-
-def parseTerm (s : String) : Option Term := do
-  match s.splitOn ":" with
-  | [a, b, c, d] =>
-    let w0 ← parseInt a
-    let w1 ← parseInt b
-    let sv ← c.toNat?
-    let ts ← (d.splitOn ",").mapM String.toNat?
-    pure { w := (w0, w1), s := sv, ts }
-  | _ => none
-
-partial def parseTree (toks : Array String) (i : ℕ) : Option (Tree × ℕ) := do
-  let t ← toks[i]?
-  match t.front with
-  | 'S' =>
-    let v ← (t.drop 1).toString.toNat?
-    let (l, j) ← parseTree toks (i + 1)
-    let (r, k) ← parseTree toks j
-    pure (.split v l r, k)
-  | 'H' => pure (.hole (← (t.drop 1).toString.toNat?), i + 1)
-  | 'D' => pure (.dom (← (t.drop 1).toString.toNat?), i + 1)
-  | 'C' => pure (.cert (← ((t.drop 1).toString.splitOn ";").mapM parseTerm), i + 1)
-  | 'E' => pure (.ext, i + 1)
-  | _ => pure (.fail, i + 1)
-
-def parseLine (s : String) : Option Tree :=
-  let toks := (s.splitOn " ").filter (· ≠ "") |>.toArray
-  (parseTree toks 0).map (·.1)
 
 end Noperts.Triakis.FD

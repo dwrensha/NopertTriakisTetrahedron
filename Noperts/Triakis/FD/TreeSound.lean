@@ -136,23 +136,16 @@ theorem inBox_split {b : Box} {x : ℕ → ℝ} (hx : b.InBox x) (i : ℕ) :
 def BoxGood (b : Box) : Prop := ∀ x, b.InBox x → b.Good x
 
 theorem Tree.check_sound (hcorner : CornerGood) :
-    ∀ (t : Tree) (b : Box), (b.vc = 0 → EdgeGood) → (∀ b' ∈ t.exts b, BoxGood b') →
-      t.check b = true → BoxGood b
-  | .split i l r, b, hedge, hext, hok, x, hx => by
+    ∀ (t : Tree) (b : Box), (b.vc = 0 → EdgeGood) → t.check b = true → BoxGood b
+  | .split i l r, b, hedge, hok, x, hx => by
     simp only [Tree.check, Bool.and_eq_true] at hok
     obtain ⟨⟨-, hl⟩, hr⟩ := hok
-    simp only [Tree.exts, List.mem_append] at hext
     rcases inBox_split hx i with h | h
-    · exact Tree.check_sound hcorner l (b.split i).1 hedge (fun b' hb => hext b' (Or.inl hb))
-        hl x h
-    · exact Tree.check_sound hcorner r (b.split i).2 hedge (fun b' hb => hext b' (Or.inr hb))
-        hr x h
-  | .hole k, b, hedge, _, hok, x, hx => holeOK_sound hcorner hedge hok hx
-  | .dom k, b, _, _, hok, x, hx => domOK_sound hok hx
-  | .cert ts, b, _, _, hok, x, hx => certOKH_sound hok hx
-  | .fail, b, _, _, hok, _, _ => by simp [Tree.check] at hok
-  | .ext, b, _, hext, _, x, hx => hext b (by simp [Tree.exts]) x hx
-
+    · exact Tree.check_sound hcorner l (b.split i).1 hedge hl x h
+    · exact Tree.check_sound hcorner r (b.split i).2 hedge hr x h
+  | .hole k, b, hedge, hok, x, hx => holeOK_sound hcorner hedge hok hx
+  | .dom k, b, _, hok, x, hx => domOK_sound hok hx
+  | .cert ts, b, _, hok, x, hx => certOKH_sound hok hx
 
 /-! ### Coverage of the reduced domain by the roots -/
 
@@ -173,7 +166,7 @@ theorem jointRoot_mem {f k jt : ℕ} (hf : f < 6) (hk : k < 4) (hjt : jt = 1 ∨
   rcases hjt with rfl | rfl <;> simp [jointRoot]
 
 /-- Every root has a checked tree. -/
-def RootsOK : Prop := ∀ b ∈ roots, ∃ t : Tree, t.check b = true ∧ t.exts b = []
+def RootsOK : Prop := ∀ b ∈ roots, Certified b
 
 /-- A nonzero Cayley vector divided by its max norm lies on a face. -/
 theorem face_data (r : Fin 3 → ℝ) (hρ : 0 < max (max |r 0| |r 1|) |r 2|) :
@@ -392,55 +385,17 @@ theorem not_rupert_of_plainGood (hplain : PlainGood) : ¬ IsRupert exactVerts :=
   obtain ⟨q, -, hqred, off, hq⟩ := exists_reduced_atlas_pose p' hred hrupert'
   exact reduced_good hplain q hqred off hq
 
-/-- The plain roots are covered once their trees check, given the joint roots. -/
-theorem plainGood_of (hcorner : CornerGood) (hjoint : JointGood)
-    (h : ∀ f < 6, ∃ t : Tree, (∀ b' ∈ t.exts (plainRoot f), BoxGood b') ∧
-      t.check (plainRoot f) = true) : PlainGood := by
-  intro f hf
-  obtain ⟨t, hext, hok⟩ := h f hf
-  exact Tree.check_sound hcorner t _ (fun _ => edge_good hjoint) hext hok
-
-theorem jointGood_of (hcorner : CornerGood)
-    (h : ∀ f < 6, ∀ k < 4, ∀ jt, (jt = 1 ∨ jt = 2) → ∃ t : Tree,
-      (∀ b' ∈ t.exts (jointRoot f k jt), BoxGood b') ∧ t.check (jointRoot f k jt) = true) :
-    JointGood := by
-  intro f hf k hk jt hjt
-  obtain ⟨t, hext, hok⟩ := h f hf k hk jt hjt
-  exact Tree.check_sound hcorner t _ (fun h => absurd h (by simp [jointRoot])) hext hok
-
 /-- **The triakis tetrahedron is not Rupert**, given checked fixed-direction trees for the 54
 roots and the corner inequalities. -/
 theorem not_rupert_of_fd (hroots : RootsOK) (hcorner : CornerGood) :
     ¬ IsRupert exactVerts := by
-  have hj : JointGood := jointGood_of hcorner fun f hf k hk jt hjt => by
-    obtain ⟨t, hok, hex⟩ := hroots _ (jointRoot_mem hf hk hjt)
-    exact ⟨t, by simp [hex], hok⟩
-  refine not_rupert_of_plainGood (plainGood_of hcorner hj fun f hf => ?_)
-  obtain ⟨t, hok, hex⟩ := hroots _ (plainRoot_mem hf)
-  exact ⟨t, by simp [hex], hok⟩
-
-/-! ### Chunks -/
-
-theorem follow_vc : ∀ (b : Box) (p : Path), (b.follow p).vc = b.vc
-  | b, [] => rfl
-  | b, (i, up) :: p => by
-    simp only [Box.follow]
-    rw [follow_vc]
-    cases up <;> rfl
-
-theorem chunk_good (hcorner : CornerGood) {b : Box} {p : Path} {t : Tree}
-    (hedge : b.vc = 0 → EdgeGood) (h : chunkOK b p t = true) : BoxGood (b.follow p) := by
-  simp only [chunkOK, Bool.and_eq_true, List.isEmpty_iff] at h
-  exact Tree.check_sound hcorner t _ (by rw [follow_vc]; exact hedge) (by simp [h.2]) h.1
-
-/-- A root covered by a skeleton tree whose `ext` leaves are covered. -/
-theorem root_good (hcorner : CornerGood) {b : Box} {t : Tree} {paths : List Path}
-    (hedge : b.vc = 0 → EdgeGood) (hok : t.check b = true) (hexts : t.exts b = paths.map b.follow)
-    (hpaths : ∀ p ∈ paths, BoxGood (b.follow p)) : BoxGood b := by
-  apply Tree.check_sound hcorner t b hedge _ hok
-  rw [hexts]
-  intro b' hb'
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hb'
-  exact hpaths p hp
+  have hj : JointGood := by
+    intro f hf k hk jt hjt
+    obtain ⟨t, hok⟩ := hroots _ (jointRoot_mem hf hk hjt)
+    exact Tree.check_sound hcorner t _ (fun h => absurd h (by simp [jointRoot])) hok
+  apply not_rupert_of_plainGood
+  intro f hf
+  obtain ⟨t, hok⟩ := hroots _ (plainRoot_mem hf)
+  exact Tree.check_sound hcorner t _ (fun _ => edge_good hj) hok
 
 end Noperts.Triakis.FD

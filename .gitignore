@@ -1,7 +1,9 @@
 /.lake
 /.artifacts
 /TriakisKernel/
-/FDKernel/
+/FDKernel/R*/
+/FDKernel/R*.lean
+/FDKernel/data/
 /.fd-data/
 /search/target/
 /packs/
