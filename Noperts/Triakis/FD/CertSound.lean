@@ -31,7 +31,7 @@ def Box.Good (b : Box) (x : ℕ → ℝ) : Prop := GoodAt (b.pR x) (b.qR x) (b.r
 theorem goodAt_of_zero {p q : ℝ} {r : Fin 3 → ℝ} (h : ∀ k, r k = 0) : GoodAt p q r := by
   intro P hP _ offset
   obtain ⟨-, -, -, hx, hy, hz⟩ := hP
-  exact CornerHandoff.not_rupert_of_cayley_zero (by rw [hx, h]) (by rw [hy, h]) (by rw [hz, h])
+  exact CayleyFaces.not_rupert_of_cayley_zero (by rw [hx, h]) (by rw [hy, h]) (by rw [hz, h])
     offset
 
 /-! ### Vectors -/

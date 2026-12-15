@@ -1,8 +1,6 @@
 /.lake
 /.artifacts
-/TriakisKernel/*
-!/TriakisKernel/Main.lean
-!/TriakisKernel/Corner.lean
+/TriakisKernel/
 /FDKernel/
 /.fd-data/
 /search/target/

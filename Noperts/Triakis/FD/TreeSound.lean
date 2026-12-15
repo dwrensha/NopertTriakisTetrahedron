@@ -179,53 +179,53 @@ def RootsOK : Prop := ∀ b ∈ roots, ∃ t : Tree, t.check b = true ∧ t.exts
 theorem face_data (r : Fin 3 → ℝ) (hρ : 0 < max (max |r 0| |r 1|) |r 2|) :
     ∃ f < 6, ∃ ca cb : ℝ, |ca| ≤ 1 ∧ |cb| ≤ 1 ∧ ∀ (bx : Box) (x : ℕ → ℝ), bx.face = f →
       x 2 = ca → x 3 = cb → ∀ i, max (max |r 0| |r 1|) |r 2| * bx.cR x i = r i := by
-  obtain ⟨face, hface⟩ := CornerHandoff.exists_face3 (r 0) (r 1) (r 2) hρ
+  obtain ⟨face, hface⟩ := CayleyFaces.exists_face3 (r 0) (r 1) (r 2) hρ
   set ρ := max (max |r 0| |r 1|) |r 2| with hρdef
   have hr : ∀ k : Fin 3, ![r 0, r 1, r 2] k = r k := by intro k; fin_cases k <;> rfl
   have hv : ∀ k : Fin 3, |r k / ρ| ≤ 1 := fun k => by simpa [hr] using (hface k).1
-  have hs0 : r ⟨face.val / 2, by omega⟩ / ρ = CornerHandoff.faceSign face.val := by
+  have hs0 : r ⟨face.val / 2, by omega⟩ / ρ = CayleyFaces.faceSign face.val := by
     simpa [hr] using (hface ⟨face.val / 2, by omega⟩).2 rfl
   have hρ0 : ρ ≠ 0 := hρ.ne'
   fin_cases face
   · refine ⟨0, by norm_num, r 1 / ρ, r 2 / ρ, hv 1, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
   · refine ⟨1, by norm_num, r 1 / ρ, r 2 / ρ, hv 1, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
   · refine ⟨2, by norm_num, r 0 / ρ, r 2 / ρ, hv 0, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
   · refine ⟨3, by norm_num, r 0 / ρ, r 2 / ρ, hv 0, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
   · refine ⟨4, by norm_num, r 0 / ρ, r 1 / ρ, hv 0, hv 1, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
   · refine ⟨5, by norm_num, r 0 / ρ, r 1 / ρ, hv 0, hv 1, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
-    simp only [Box.cR, hb, Box.faceSgn, CornerHandoff.faceSign] at hs ⊢
+    simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
     (try rw [div_eq_iff hρ0] at hs)
     fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith

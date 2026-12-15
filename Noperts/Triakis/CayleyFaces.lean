@@ -6,12 +6,12 @@ public import Noperts.Triakis.SelfShadow
 @[expose] public section
 
 /-!
-# Shared reduction to the faces of the Cayley cube
+# Reduction to the faces of the Cayley cube
 
-Both the fixed-direction proof and the original corner tables use this reduction.
+A zero Cayley vector gives identical shadows. Otherwise its direction lies on a cube face.
 -/
 
-namespace Noperts.Triakis.CornerHandoff
+namespace Noperts.Triakis.CayleyFaces
 
 /-- `±1` for a face index: even faces are `+1`. -/
 def faceSign (face : ℕ) : ℚ := if face % 2 = 0 then 1 else -1
@@ -87,4 +87,4 @@ theorem exists_face3 (a b c : ℝ) (hρ : 0 < max (max |a| |b|) |c|) :
     · refine ⟨5, fun k => ⟨hbound k, fun hk => ?_⟩⟩
       fin_cases k <;> first | (norm_num at hk; done) | (norm_num [faceSign]; exact hs)
 
-end Noperts.Triakis.CornerHandoff
+end Noperts.Triakis.CayleyFaces
