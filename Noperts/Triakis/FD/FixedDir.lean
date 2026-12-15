@@ -1,8 +1,8 @@
 module
 
-public import Noperts.Triakis.AtlasProjectiveGlobalRigidity
+public import Noperts.BalancedSupport.Rupert
 public import Noperts.Triakis.FlipPrune
-public import Noperts.Triakis.CornerHandoff
+public import Noperts.Triakis.CayleyFaces
 
 @[expose] public section
 
@@ -70,7 +70,7 @@ theorem not_rupertPose_of_fixed {m : ℕ} (P : AtlasPose ℝ) (offset : ℝ²)
     (hdisp : 0 ≤ ∑ i, dot3 (W i)
       ((cayleyMatrix P.x P.y P.z).toEuclideanLin (exactVertex (S i)) - exactVertex (T i))) :
     ¬ RupertPose (P.matrixPoseWithOffset 0 offset) exactPolyhedron.hull := by
-  haveI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  have : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   let pose := P.matrixPoseWithOffset 0 offset
   have hC : chartMatrix 0 * cayleyMatrix P.x P.y P.z = cayleyMatrix P.x P.y P.z := by
     have : chartMatrix 0 = 1 := by

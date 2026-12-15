@@ -1,19 +1,15 @@
-import Noperts.Triakis.NativeExecutable
-import Noperts.Triakis.PackedCornerTree
-import Noperts.Triakis.FD.TreeSound
+import Noperts.ParallelBool
+import Noperts.Triakis.FD.Corner
 
 /-!
-Native executable: checks the fixed-direction tree (`search/` export) and the corner tables
-with compiled code, then constructs a proof that the triakis tetrahedron `P_{11/20}` is not
-Rupert (`FD.not_rupert_of_fd`). As with `native_decide`, the trust base includes the Lean
-compiler.
+Check the fixed-direction tree with compiled code, then combine it with the kernel-checked
+corner lemma. As with `native_decide`, the trust base includes the Lean compiler.
 
-`constructTriakisFD tree.txt packs/corner-v2.pack`
+`constructTriakisFD tree.txt`
 -/
 
 open Noperts.Triakis
 open Noperts.Triakis.FD
-open Noperts.Triakis.NativeExecutable
 
 def rootB (ts : Array Tree) (i : ℕ) : Bool :=
   if h : i < roots.length then
@@ -25,16 +21,18 @@ theorem rootsOK_of_parB {ts : Array Tree} {taskCount : ℕ}
   intro b hb
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hb
   have := Noperts.ParallelBool.all_of_parB h i hi
-  simp only [rootB, hi, dif_pos, Bool.and_eq_true, List.isEmpty_iff] at this
+  simp only [rootB, hi, dite_eq_left, Bool.and_eq_true, List.isEmpty_iff] at this
   exact ⟨_, this⟩
 
 def main (args : List String) : IO Unit := do
-  let (treePath, cornerPath) ← match args with
-    | [t, c] => pure (t, c)
-    | _ => throw (IO.userError "expects a tree file and a corner pack (corner-v2.pack)")
+  let treePath ← match args with
+    | [t] => pure t
+    | _ => throw (IO.userError "expects a tree file")
   let lines := ((← IO.FS.readFile treePath).splitOn "\n").filter (· ≠ "")
+  unless lines.length == roots.length do
+    throw (IO.userError s!"expected {roots.length} trees, found {lines.length}")
   let ts : Array Tree := (lines.map fun l => (parseLine l).getD .fail).toArray
-  log s!"read {ts.size} fixed-direction trees"
+  IO.println s!"read {ts.size} fixed-direction trees"
   let start ← IO.monoNanosNow
   let rootsValid : PLift RootsOK ←
     if h : Noperts.ParallelBool.allParB (rootB ts) roots.length roots.length = true then
@@ -42,9 +40,6 @@ def main (args : List String) : IO Unit := do
     else
       throw (IO.userError "a fixed-direction tree is not valid")
   let finish ← IO.monoNanosNow
-  log s!"valid fixed-direction trees: {(finish - start) / 1000000} ms"
-  let corner := PackedCornerTree.tablesOf
-    (PackedCornerTree.decodeTablesV2 (← IO.FS.readFile cornerPath))
-  let cornerValid ← checkCorner 16 corner
-  let _proof : ¬ IsRupert exactVerts := not_rupert_of_fd rootsValid.down cornerValid.down
-  log "constructed proof: the triakis tetrahedron P_{11/20} is not Rupert"
+  IO.println s!"valid fixed-direction trees: {(finish - start) / 1000000} ms"
+  let _proof : ¬ IsRupert exactVerts := not_rupert_of_fd rootsValid.down corner_good
+  IO.println "constructed proof: the triakis tetrahedron P_{11/20} is not Rupert"

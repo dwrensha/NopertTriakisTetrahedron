@@ -1,7 +1,6 @@
 module
 
 public import Noperts.Triakis.FD.GapSound
-public import Noperts.Triakis.AtlasProjectiveSolutionTree
 
 @[expose] public section
 
@@ -17,7 +16,6 @@ namespace Noperts.Triakis.FD
 
 open DP
 open CayleyAtlas
-open AtlasProjectiveSolutionTree
 open FlipPrune
 open scoped Matrix
 

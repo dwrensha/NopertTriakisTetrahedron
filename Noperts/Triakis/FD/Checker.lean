@@ -49,8 +49,6 @@ def vtx (i : ℕ) : ℤ × ℤ × ℤ :=
 /-- The edge-on view of the edge `p₀ q₁` and the half-width of its blown-up square. -/
 def edgeP : ℚ := 9 / 31
 def edgeS : ℚ := 1 / 32
-/-- `cornerEps` of `AtlasProjectiveSolutionTree`. -/
-def cornerE : ℚ := 3 / 16
 
 structure Box where
   face : ℕ
@@ -204,17 +202,19 @@ def offK (T H : ℕ) : ℕ → (ℕ → ℕ) → ℕ
     let B := T ^ blk n (fun i => ds (i + 1))
     ((List.range (ds 0 + 1)).map fun k => B ^ k * offK T H n (fun i => ds (i + 1))).sum
 
-/-- Every base-`T` digit is `≥ H`. -/
-def nnK (T H : ℕ) : (n : ℕ) → (ℕ → ℕ) → ℕ → Bool
-  | 0, _, u => decide (H ≤ u)
-  | n + 1, ds, u =>
-    let B := T ^ blk n (fun i => ds (i + 1))
-    (List.range (ds 0 + 1)).all fun k => nnK T H n (fun i => ds (i + 1)) (u / B ^ k % B)
+/-- Test the high bits of all digits at once. -/
+def nnK (T H n : ℕ) (ds : ℕ → ℕ) (u : ℕ) : Bool :=
+  let mask := offK T H n ds
+  (u &&& mask) == mask
+
+/-- Most leaves fit 128-bit digits. Keep a variable-width fallback for deeper boxes. -/
+def Ex.bias (e : Ex) : ℕ :=
+  if e.nrm < 2^127 then 2^127 else 2^(e.nrm.log2 + 1)
 
 /-- All coefficients of the polynomial `e` are `≥ 0`: with `H > Σ |coefficients|` and `T = 2H`,
 the packed value plus `H` in every digit has all its digits `≥ H`. -/
 def Ex.nonneg (e : Ex) : Bool :=
-  let H := e.nrm + 1
+  let H := e.bias
   let T := 2 * H
   let ds := fun i => e.deg i
   let u := e.val (kron T 5 ds) + (offK T H 5 ds : ℕ)
@@ -231,7 +231,7 @@ def ppK (T H : ℕ) : (n : ℕ) → (ℕ → ℕ) → ℕ → Bool
 those of degree `0` in `z₀`: the polynomial is positive on the box, except possibly (when `j0`)
 on the face `t₀ = 0`. -/
 def Ex.pos (j0 : Bool) (e : Ex) : Bool :=
-  let H := e.nrm + 1
+  let H := e.bias
   let T := 2 * H
   let ds := fun i => e.deg i
   let ds' := fun i => e.deg (i + 1)
@@ -412,9 +412,7 @@ def holeOK (b : Box) (k : ℕ) : Bool :=
   b.vc = 0 && b.jt = 0 &&
   decide (-1 ≤ b.l 2 ∧ b.h 2 ≤ 1 ∧ -1 ≤ b.l 3 ∧ b.h 3 ≤ 1 ∧ 0 ≤ b.l 4) &&
   match k with
-  | 0 => decide ((1 - b.l 0) / (1 + b.l 0 + b.l 1) ≤ cornerE ∧
-      2 * b.h 1 / (1 + b.l 0 + b.h 1) ≤ cornerE ∧ b.h 4 ≤ cornerE ∧
-      0 ≤ b.l 0 ∧ 0 ≤ b.l 1 ∧ b.h 0 ≤ 1)
+  | 0 => decide (4 * (1 - b.l 0) ≤ 1 + b.l 0 ∧ 8 * b.h 1 ≤ 1 + b.l 0 ∧ 4 * b.h 4 ≤ 1)
   | 1 => decide (edgeP - edgeS ≤ b.l 0 ∧ b.h 0 ≤ edgeP + edgeS ∧
       edgeP - edgeS ≤ b.l 1 ∧ b.h 1 ≤ edgeP + edgeS ∧ b.h 4 ≤ edgeS)
   | _ => false

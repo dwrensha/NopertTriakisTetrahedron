@@ -1,7 +1,8 @@
 module
 
 public import Noperts.Triakis.FD.DomSound
-public import Noperts.Triakis.IsNotRupert
+public import Noperts.Triakis.AtlasReduction
+public import Noperts.Rupert.Equivalences.RupertEquivRupertSet
 
 @[expose] public section
 
@@ -9,7 +10,7 @@ public import Noperts.Triakis.IsNotRupert
 # Soundness of the fixed-direction trees, and the main theorem
 
 `Tree.check_sound`: a checked tree covers its box. `reduced_good`: if every root has a checked
-tree, no reduced atlas pose is Rupert (the corner claim is the existing `CornerCovered`).
+tree, no reduced atlas pose is Rupert (assuming `CornerGood`).
 `not_rupert_of_fd`: the triakis tetrahedron is not Rupert.
 -/
 
@@ -17,8 +18,11 @@ namespace Noperts.Triakis.FD
 
 open DP
 open CayleyAtlas
-open AtlasProjectiveSolutionTree
-open AtlasProjectiveView
+
+/-- The corner view is proportional to `(1+s, 1-s, t)` with `s,t ≤ 1/4`. -/
+def CornerGood : Prop :=
+  ∀ (p q : ℝ) (r : Fin 3 → ℝ), 4 * (1 - p) ≤ 1 + p → 8 * q ≤ 1 + p →
+    (∀ i, 4 * |r i| ≤ 1) → GoodAt p q r
 
 /-- The square around the edge-on view, at small Cayley vectors, is covered. -/
 def EdgeGood : Prop :=
@@ -33,7 +37,7 @@ theorem cR_abs_le {b : Box} {x : ℕ → ℝ} (h2 : |x 2| ≤ 1) (h3 : |x 3| ≤
   simp only [Box.cR]
   rcases b.face / 2 with _ | _ | j <;> fin_cases i <;> simp [hs, h2, h3]
 
-theorem holeOK_sound (hcorner : CornerCovered) {b : Box} (hedge : b.vc = 0 → EdgeGood) {k : ℕ}
+theorem holeOK_sound (hcorner : CornerGood) {b : Box} (hedge : b.vc = 0 → EdgeGood) {k : ℕ}
     (hok : holeOK b k = true) {x : ℕ → ℝ} (hx : b.InBox x) : b.Good x := by
   unfold holeOK at hok
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
@@ -68,51 +72,15 @@ theorem holeOK_sound (hcorner : CornerCovered) {b : Box} (hedge : b.vc = 0 → E
   match k, hk with
   | 0, hk =>
     simp only [decide_eq_true_eq, Bool.and_eq_true] at hk
-    obtain ⟨hS, hT, hρe, hl0, hl1, hh0⟩ := hk
-    intro P hP hred offset
-    have hpq := chamber_pq hP hred.1
-    obtain ⟨hv0, hv1, hv2, hPx, hPy, hPz⟩ := hP
-    have hscale : 1 ≤ viewScale 0 P := by
-      apply one_le_viewScale_of_sign
-      intro c
-      have h := hred.1
-      obtain ⟨a, b', c'⟩ := h
-      fin_cases c <;> simp [rootSign, viewVector_eq_view] <;> linarith
-    have hσ : viewScale 0 P = P.view 0 * (1 + b.pR x + b.qR x) := by
-      simp [viewScale, rootSign, Fin.sum_univ_three, viewVector_eq_view, hv1, hv2]; ring
-    have hnv : ∀ c, normalizedView 0 P c = P.view c / viewScale 0 P := by
-      intro c; simp [normalizedView, viewVector_eq_view]
-    have hden : 0 < 1 + b.pR x + b.qR x := by linarith [hpq.1, hpq.2.1]
-    have hS' : normalizedView 0 P 0 - normalizedView 0 P 1 =
-        (1 - b.pR x) / (1 + b.pR x + b.qR x) := by
-      rw [hnv, hnv, hσ, hv1]; field_simp
-    have hT' : 2 * normalizedView 0 P 2 = 2 * b.qR x / (1 + b.pR x + b.qR x) := by
-      rw [hnv, hσ, hv2]; field_simp
-    have hl0' : (0 : ℝ) ≤ b.l 0 := by exact_mod_cast hl0
-    have hl1' : (0 : ℝ) ≤ b.l 1 := by exact_mod_cast hl1
-    have hS'' : ((1 - b.l 0) / (1 + b.l 0 + b.l 1) : ℝ) ≤ cornerEps := by exact_mod_cast hS
-    have hT'' : (2 * b.h 1 / (1 + b.l 0 + b.h 1) : ℝ) ≤ cornerEps := by exact_mod_cast hT
-    have hρe' : (b.h 4 : ℝ) ≤ cornerEps := by exact_mod_cast hρe
-    rw [hpx, hqx] at hS' hT' hden hpq
-    have hE : ∀ i, |b.rR x i| ≤ cornerEps := fun i => le_trans (hr i) (le_trans h4h hρe')
-    apply CornerCoverage.corner_not_rupert cornerEps hcorner.1 hcorner.2 P hred.2.2 hscale
-    · rw [hS']; apply div_nonneg <;> linarith
-    · rw [hS']
-      refine le_trans ?_ hS''
-      rw [div_le_div_iff₀ hden (by linarith)]
-      nlinarith
-    · rw [hT']; apply div_nonneg <;> linarith
-    · rw [hT']
-      refine le_trans ?_ hT''
-      rw [div_le_div_iff₀ hden (by linarith)]
-      nlinarith
-    · rw [hPx, hPy]
-      have := hE 0; have := hE 1
-      rw [abs_le] at *; constructor <;> linarith
-    · rw [hPx, hPy]
-      have := hE 0; have := hE 1
-      rw [abs_le] at *; constructor <;> linarith
-    · rw [hPz]; exact hE 2
+    obtain ⟨hS, hT, he⟩ := hk
+    apply hcorner
+    · have : 4 * (1 - (b.l 0 : ℝ)) ≤ 1 + b.l 0 := by exact_mod_cast hS
+      rw [hpx]; linarith
+    · have : 8 * (b.h 1 : ℝ) ≤ 1 + b.l 0 := by exact_mod_cast hT
+      rw [hqx]; linarith
+    · intro i
+      have : 4 * (b.h 4 : ℝ) ≤ 1 := by exact_mod_cast he
+      linarith [hr i]
   | 1, hk =>
     simp only [decide_eq_true_eq, Bool.and_eq_true] at hk
     obtain ⟨hl0, hh0, hl1, hh1, hh4⟩ := hk
@@ -167,7 +135,7 @@ theorem inBox_split {b : Box} {x : ℕ → ℝ} (hx : b.InBox x) (i : ℕ) :
 /-- Every point of the box is good. -/
 def BoxGood (b : Box) : Prop := ∀ x, b.InBox x → b.Good x
 
-theorem Tree.check_sound (hcorner : CornerCovered) :
+theorem Tree.check_sound (hcorner : CornerGood) :
     ∀ (t : Tree) (b : Box), (b.vc = 0 → EdgeGood) → (∀ b' ∈ t.exts b, BoxGood b') →
       t.check b = true → BoxGood b
   | .split i l r, b, hedge, hext, hok, x, hx => by
@@ -425,14 +393,14 @@ theorem not_rupert_of_plainGood (hplain : PlainGood) : ¬ IsRupert exactVerts :=
   exact reduced_good hplain q hqred off hq
 
 /-- The plain roots are covered once their trees check, given the joint roots. -/
-theorem plainGood_of (hcorner : CornerCovered) (hjoint : JointGood)
+theorem plainGood_of (hcorner : CornerGood) (hjoint : JointGood)
     (h : ∀ f < 6, ∃ t : Tree, (∀ b' ∈ t.exts (plainRoot f), BoxGood b') ∧
       t.check (plainRoot f) = true) : PlainGood := by
   intro f hf
   obtain ⟨t, hext, hok⟩ := h f hf
   exact Tree.check_sound hcorner t _ (fun _ => edge_good hjoint) hext hok
 
-theorem jointGood_of (hcorner : CornerCovered)
+theorem jointGood_of (hcorner : CornerGood)
     (h : ∀ f < 6, ∀ k < 4, ∀ jt, (jt = 1 ∨ jt = 2) → ∃ t : Tree,
       (∀ b' ∈ t.exts (jointRoot f k jt), BoxGood b') ∧ t.check (jointRoot f k jt) = true) :
     JointGood := by
@@ -441,8 +409,8 @@ theorem jointGood_of (hcorner : CornerCovered)
   exact Tree.check_sound hcorner t _ (fun h => absurd h (by simp [jointRoot])) hext hok
 
 /-- **The triakis tetrahedron is not Rupert**, given checked fixed-direction trees for the 54
-roots and the existing corner tables. -/
-theorem not_rupert_of_fd (hroots : RootsOK) (hcorner : CornerCovered) :
+roots and the corner inequalities. -/
+theorem not_rupert_of_fd (hroots : RootsOK) (hcorner : CornerGood) :
     ¬ IsRupert exactVerts := by
   have hj : JointGood := jointGood_of hcorner fun f hf k hk jt hjt => by
     obtain ⟨t, hok, hex⟩ := hroots _ (jointRoot_mem hf hk hjt)
@@ -460,13 +428,13 @@ theorem follow_vc : ∀ (b : Box) (p : Path), (b.follow p).vc = b.vc
     rw [follow_vc]
     cases up <;> rfl
 
-theorem chunk_good (hcorner : CornerCovered) {b : Box} {p : Path} {t : Tree}
+theorem chunk_good (hcorner : CornerGood) {b : Box} {p : Path} {t : Tree}
     (hedge : b.vc = 0 → EdgeGood) (h : chunkOK b p t = true) : BoxGood (b.follow p) := by
   simp only [chunkOK, Bool.and_eq_true, List.isEmpty_iff] at h
   exact Tree.check_sound hcorner t _ (by rw [follow_vc]; exact hedge) (by simp [h.2]) h.1
 
 /-- A root covered by a skeleton tree whose `ext` leaves are covered. -/
-theorem root_good (hcorner : CornerCovered) {b : Box} {t : Tree} {paths : List Path}
+theorem root_good (hcorner : CornerGood) {b : Box} {t : Tree} {paths : List Path}
     (hedge : b.vc = 0 → EdgeGood) (hok : t.check b = true) (hexts : t.exts b = paths.map b.follow)
     (hpaths : ∀ p ∈ paths, BoxGood (b.follow p)) : BoxGood b := by
   apply Tree.check_sound hcorner t b hedge _ hok

@@ -19,7 +19,90 @@ This project grew out of the
 [Noperthedron formalization](https://github.com/jcreedcmu/Noperthedron), and shares some of
 its infrastructure.
 
-## Structure of the proof
+## Checking the proof
+
+Install [Lean](https://lean-lang.org/install/manual/) and Rust with Cargo, then run
+
+```sh
+lake exe cache get
+scripts/prove_fd.sh
+```
+
+The first command downloads prebuilt Mathlib. The script runs the fixed-direction search,
+generates Lean modules under `FDKernel/`, and checks the full theorem
+`Noperts.Triakis.FDK.triakis_not_rupert_fd : ¬ IsRupert exactVerts`. The final
+`#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`.
+The kernel checks all certificates, including the ones found by floating-point search.
+No certificate packs or Python installation are needed. Plain `lake build` builds the library.
+
+On a 16-core machine a clean run of `scripts/prove_fd.sh` took **47 CPU-minutes**
+(4 minutes 37 seconds elapsed). This includes the Rust build, search, Lean project
+build and kernel verification, with Mathlib and other dependencies already built.
+Peak sampled memory was about 11 GiB across processes (proportional set size).
+
+## How the fixed-direction proof works
+
+* The outer view is `n = (1, p, q)` with `0 ≤ q ≤ p ≤ 1`. Projection uses the basis
+  `(-p, 1, 0), (-q, 0, 1)` of `n^⊥`, so everything is polynomial in `p, q`. The relative
+  rotation is `Cay(ρ c)` with `c` on a face of the cube.
+* The [Rust search](search) subdivides boxes until it can exclude them from the domain,
+  hand them to a special case, or find a balanced certificate with fixed rational
+  directions satisfying `Σ wₖ = 0` and `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`.
+  The [checker](Noperts/Triakis/FD/Checker.lean) checks outer maximizers at the box corners.
+  In homogenized box coordinates `zᵢ = tᵢ / (1 - tᵢ)`, the coefficients of the inequality
+  are the tensor Bernstein coefficients up to positive binomial factors.
+  [Kronecker substitution](Noperts/Triakis/FD/Kron.lean)
+  packs them into one integer. A bit mask checks all coefficient signs at once.
+* Around the edge-on view `(1, 9/31, 9/31)` (the edge `p₀q₁`), the view offset and
+  `ρ` are blown up jointly.
+* Near `(1, 1, 0)`, [a direct proof](Noperts/Triakis/FD/Corner.lean) covers the corner
+  including exact alignment. Write the view as `(1+s, 1-s, t)` up to scale, with
+  `0 ≤ s,t ≤ 1/4`, and the Cayley vector as `(a+b, a-b, c)`, with `|a|, |b|, |c| ≤ 1/4`.
+  [Supporting lines](Noperts/Triakis/FD/CornerForms.lean) on the left, right and bottom
+  eliminate translation. A strict passage would make every resulting gap positive.
+  The flip reduction also gives `2s² + t² ≥ 4(bt - cs)`.
+  The silhouette changes at `11t = 9s`. Splitting at this line and by the signs of
+  `a, b, c` gives 16 cases, two of which split again at `22b = 9|c|`.
+  In each case an [integer identity](Noperts/Triakis/FD/CornerData.lean) writes zero
+  as a positive multiple of a gap plus a sum of nonnegative terms. The
+  [identity checker](Noperts/Triakis/FD/Identity.lean) verifies the polynomial equality exactly.
+
+The search produces 54 roots and 18,721 leaves in `.fd-data/tree.txt` (about 0.9 MB).
+[`fdKernelGen`](fdKernelGen.lean) splits the trees into 2,297 chunks across 164 modules
+for parallel checking. [TreeSound.lean](Noperts/Triakis/FD/TreeSound.lean) proves that
+these checks, together with `corner_good`, suffice.
+
+### Running the stages separately
+
+```sh
+mkdir -p .fd-data
+cargo build --release --manifest-path search/Cargo.toml
+OUT=.fd-data/tree.txt search/target/release/triakis-search
+lake build fdKernelGen
+.lake/build/bin/fdKernelGen .fd-data/tree.txt FDKernel 16 20
+lake build FDKernel.Main
+```
+
+For a faster check after the search, the native proof trusts the Lean compiler as
+`native_decide` does. Both tools take just the tree file.
+
+```sh
+lake build fdCheck constructTriakisFD
+.lake/build/bin/fdCheck .fd-data/tree.txt
+.lake/build/bin/constructTriakisFD .fd-data/tree.txt
+```
+
+To rediscover the 18 identities, run the optional generator with NumPy and SciPy.
+It uses linear programming to select products of inequalities, then solves for the
+coefficients over the rationals. Different solver versions may find different identities.
+
+```sh
+python3 scripts/corner_identities.py > CornerData.lean &&
+  mv CornerData.lean Noperts/Triakis/FD/CornerData.lean &&
+  lake build Noperts.Triakis.FD.Corner
+```
+
+## Original table proof
 
 Our strategy is to subdivide the configuration space into many small regions
 and then to prove that no Rupert passage exists for any of them.
@@ -37,22 +120,6 @@ There are three different kinds of table holding the data.
 * local tables (`local-NN.pack`): neighbourhoods of the symmetric poses;
 * corner tables (`corner-*.pack`): blow-up coordinates around the corner views where the
   shadows touch at vertices.
-
-
-## Getting started
-
-[Install Lean](https://lean-lang.org/install/manual/), clone this project, then:
-
-```
-lake exe cache get
-lake build
-```
-
-Run `lake exe cache get` first: it downloads prebuilt Mathlib, which `lake build` would
-otherwise compile from source (several hours).
-
-
-## Levels of trust
 
 ### Native proof
 
@@ -102,53 +169,6 @@ root. [`scripts/kernel_corner_tables.tsv`](scripts/kernel_corner_tables.tsv) lis
 tables with their roots and generators, and
 [`scripts/gen_kernel_extra.py`](scripts/gen_kernel_extra.py) writes corner table 49 and the
 final module `TriakisKernel/Main.lean`.
-
-## The fixed-direction proof
-
-An alternative to the chart and local tables, following the Cayley-coordinate proof of the
-[Noperthedron](https://github.com/jcreedcmu/Noperthedron), lives in
-[`Noperts/Triakis/FD`](Noperts/Triakis/FD). The corner region (`cornerEps = 3/16` around the
-view `(1,1,0)`) still uses the corner tables.
-
-* The outer view is `n = (1, p, q)` with `0 ≤ q ≤ p ≤ 1`, projected with the basis
-  `(-p, 1, 0), (-q, 0, 1)` of `n^⊥`, so that everything is polynomial in `p, q`; the relative
-  rotation is `Cay(ρ c)` with `c` on a face of the cube (a blow-up of the identity).
-* A leaf is a balanced certificate with *fixed* rational directions: `Σ wₖ = 0` and
-  `Σₖ Wₖ·(Cay Sₖ - Tₖ) ≥ 0`. The inequality is written in the homogenized box coordinates
-  `zᵢ = tᵢ / (1 - tᵢ)`, where its coefficients are the tensor Bernstein coefficients, and is
-  evaluated once at powers of a large base (Kronecker packing): one big-integer computation
-  whose digits must all be nonnegative. The outer maximizers are checked at the box corners.
-* Around the edge-on view `(1, 9/31, 9/31)` (the edge `p₀q₁`) the view offset and `ρ` are
-  blown up jointly.
-* `FD.not_rupert_of_fd : RootsOK → CornerCovered → ¬ IsRupert exactVerts`.
-
-The certificate tree (54 roots, 23,979 leaves, 1.2 MB) is produced by the floating-point search in
-[`search/`](search) (about 25 seconds on 16 cores; the output is deterministic):
-
-```
-cd search && cargo build --release
-CORNER=0.1875 CW=0.25 DEPTH=60 OUT=../.fd-data/tree.txt ./target/release/triakis-search
-cd ..
-lake build fdCheck constructTriakisFD fdKernelGen
-.lake/build/bin/fdCheck .fd-data/tree.txt                                     # exact check, ~13 seconds
-.lake/build/bin/constructTriakisFD .fd-data/tree.txt packs/corner-v2.pack     # native proof, ~10 minutes
-```
-
-The kernel-only version cuts the tree into 3,036 chunks in 200 generated modules under
-`FDKernel/` and reuses the corner tables (`TriakisKernel/Corner.lean`, which needs the corner
-modules of `scripts/gen_kernel.sh`):
-
-```
-.lake/build/bin/fdKernelGen .fd-data/tree.txt FDKernel 16 20
-lake build FDKernel.Main
-```
-
-The fixed-direction modules alone (`lake build +FDKernel.R0 … +FDKernel.R53`) take about
-52 CPU-minutes (under 4 minutes on 16 cores, 12 GB peak); the corner modules account for the
-rest of the build.
-
-It ends with `Noperts.Triakis.FDK.triakis_not_rupert_fd`, which depends only on
-`[propext, Classical.choice, Quot.sound]`.
 
 ## Other contents
 

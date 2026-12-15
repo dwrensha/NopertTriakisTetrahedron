@@ -119,5 +119,5 @@ import Noperts.Triakis.FlipPolys
 import Noperts.Triakis.CornerAffTree
 import Noperts.Triakis.PackedRTree
 import Noperts.Triakis.KernelLoadAff
-import Noperts.Triakis.FD.TreeSound
+import Noperts.Triakis.FD.Corner
 import Noperts.Triakis.FD.KernelLoad

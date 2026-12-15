@@ -56,7 +56,7 @@ const NC: usize = 405;
 type Poly = [f64; NC];
 type V3 = [f64; 3];
 
-thread_local!(static CW: std::cell::RefCell<f64> = std::cell::RefCell::new(env("CW", 1.0)));
+thread_local!(static CW: std::cell::RefCell<f64> = std::cell::RefCell::new(env("CW", 0.25)));
 
 
 
@@ -382,7 +382,6 @@ struct Ctx {
     ncand: usize,
     ncand2: usize,
     corner: f64,
-    look: bool,
     fracs: Vec<f64>,
     vblow: [f64; 2],
 }
@@ -820,11 +819,9 @@ struct Stats {
     fail: usize,
 }
 
-/// Hole leaves: `Some(0)` the existing corner claim, `Some(1 + i)` the square around `VPTS[i]`
+/// Hole leaves: `Some(0)` the corner inequalities, `Some(1 + i)` the square around `VPTS[i]`
 /// (with `ρ ≤ s₀`), covered by the joint charts.
 fn hole_kind(ctx: &Ctx, b: &Bx) -> Option<u32> {
-    // the corner claim of `AtlasProjectiveSolutionTree.CornerOk` with `cornerEps = e`:
-    // views `w = n / (1+p+q)` with `w₀ - w₁ ≤ e`, `2 w₂ ≤ e`, and `|r|∞ ≤ e`
     if b.vc == 0 {
         for (i, &(pe, qe)) in VPTS.iter().enumerate() {
             let s0 = ctx.vblow[i];
@@ -833,24 +830,13 @@ fn hole_kind(ctx: &Ctx, b: &Bx) -> Option<u32> {
             }
         }
     }
+    // Normalize the corner view to (1+s, 1-s, t). Require s, t and |r|∞ ≤ e.
     let e = ctx.corner;
-    let (pl, ql, qh) = (b.lo[0], b.lo[1], b.hi[1]);
-    if b.vc == 0 && e > 0.0 && (1.0 - pl) / (1.0 + pl + ql) <= e && 2.0 * qh / (1.0 + pl + qh) <= e && b.hi[4] <= e {
+    let (pl, qh) = (b.lo[0], b.hi[1]);
+    if b.vc == 0 && e > 0.0 && 1.0 - pl <= e * (1.0 + pl) && 2.0 * qh <= e * (1.0 + pl) && b.hi[4] <= e {
         return Some(0);
     }
     None
-}
-
-fn in_corner(ctx: &Ctx, b: &Bx) -> bool {
-    hole_kind(ctx, b).is_some()
-}
-
-fn leaf_ok(ctx: &Ctx, b: &Bx) -> bool {
-    if in_corner(ctx, b) {
-        return false;
-    }
-    let bp = box_polys(ctx, b);
-    domain_excluded(ctx, b, &bp).is_some() || candidates(ctx, b).iter().any(|c| check_cand(ctx, b, &bp, c))
 }
 
 /// Token stream (preorder): `S<i>` split variable `i` at its midpoint, `H<k>` hole,
@@ -964,11 +950,10 @@ fn main() {
         t: Tabs { ex: (0..NC).map(exps).collect() },
         vs,
         grp,
-        max_depth: env("DEPTH", 40.0) as usize,
+        max_depth: env("DEPTH", 60.0) as usize,
         ncand: env("NCAND", 8.0) as usize,
         ncand2: env("NCAND2", 56.0) as usize,
-        corner: env("CORNER", 0.0),
-        look: env("LOOK", 0.0) > 0.0,
+        corner: env("CORNER", 0.25),
         vblow: [env("EDGE", 1.0 / 32.0), env("CORNERB", 0.0)],
         fracs: std::env::var("FRACS").unwrap_or("0.03,0.3,0.7,0.97".into()).split(',').map(|x| x.parse().unwrap()).collect(),
     });

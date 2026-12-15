@@ -381,21 +381,51 @@ theorem dig_cast : ∀ (n : ℕ) (p : DP n) (ds : ℕ → ℕ), degLE n p ds →
     push_cast
     ring
 
-theorem nnK_dig : ∀ (n : ℕ) (p : DP n) (ds : ℕ → ℕ), degLE n p ds → small H n p →
+omit hT hH in
+theorem and_div_pow (u v r : ℕ) :
+    (u &&& v) / 2^r = (u / 2^r &&& v / 2^r) := by
+  simp only [← Nat.shiftRight_eq_div_pow]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_and, Nat.testBit_shiftRight]
+
+omit hT in
+theorem dig_zero (n : ℕ) (ds : ℕ → ℕ) :
+    dig T H n (zero n) ds = offK T H n ds := by
+  have hz := dig_cast (T := T) hH n (zero n) ds (degLE_zero _ _) (small_zero hH _)
+  rw [eval_zero, zero_add] at hz
+  exact_mod_cast hz
+
+/-- The offset is exactly the mask of digit sign bits when T is a power of two.
+Division by a block size and reduction modulo it commute with bitwise AND. -/
+theorem nnK_dig (hpow : ∃ w : ℕ, T = 2^w) :
+    ∀ (n : ℕ) (p : DP n) (ds : ℕ → ℕ), degLE n p ds → small H n p →
     nnK T H n ds (dig T H n p ds) = true → nonnegC n p
   | 0, a, _, _, hs, h => by
-    simp only [nnK, dig] at h
-    have h := of_decide_eq_true h
+    simp only [nnK, dig, offK, beq_iff_eq] at h
+    have hl := Nat.and_le_left (n := (toZ a + H).toNat) (m := H)
+    rw [h] at hl
     simp only [small] at hs
     simp only [nonnegC]; omega
   | n + 1, a, ds, hd, hs, h => by
-    simp only [nnK, List.all_eq_true, List.mem_range] at h
+    rw [nnK, beq_iff_eq, ← dig_zero hH] at h
     intro c hc
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hc
     have hk' : k < ds 0 + 1 := lt_of_lt_of_le hk hd.1
-    have h' := h k hk'
-    rw [dig_digit hT hH n a ds hs k hk', List.getD_eq_getElem _ _ hk] at h'
-    exact nnK_dig n _ _ (hd.2 _ (List.getElem_mem hk)) (hs _ (List.getElem_mem hk)) h'
+    let B := T ^ blk n (fun i => ds (i + 1))
+    have hand : ∀ u v : ℕ, (u &&& v) / B^k % B = (u / B^k % B &&& v / B^k % B) := by
+      obtain ⟨w, hw⟩ := hpow
+      intro u v
+      simp only [B, hw, ← pow_mul, and_div_pow, Nat.and_mod_two_pow]
+    have h' := congrArg (fun z => z / B^k % B) h
+    rw [hand] at h'
+    unfold B at h'
+    rw [dig_digit hT hH n a ds hs k hk',
+      dig_digit hT hH n (zero _) ds (small_zero hH _) k hk', List.getD_eq_getElem _ _ hk] at h'
+    simp only [zero, toL_ofL, List.getD_nil] at h'
+    apply nnK_dig hpow n _ _ (hd.2 _ (List.getElem_mem hk)) (hs _ (List.getElem_mem hk))
+    rw [nnK, beq_iff_eq, ← dig_zero hH]
+    exact h'
 
 theorem ppK_dig : ∀ (n : ℕ) (p : DP n) (ds : ℕ → ℕ), degLE n p ds → small H n p →
     ppK T H n ds (dig T H n p ds) = true → posC n p ds
@@ -583,16 +613,28 @@ theorem Ex.val_cast (Z : ℕ → ℤ) : ∀ e : Ex, ((e.val Z : ℤ) : ℝ) = e.
   | .mul a b => by simp [Ex.val, Ex.real, Ex.val_cast Z a, Ex.val_cast Z b]
   | .smul k a => by simp [Ex.val, Ex.real, Ex.val_cast Z a]
 
+theorem Ex.lt_bias (e : Ex) : e.nrm < e.bias := by
+  unfold bias
+  split
+  · assumption
+  · exact Nat.lt_log2_self
+
+theorem Ex.bias_pos (e : Ex) : 0 < e.bias := lt_of_le_of_lt (Nat.zero_le _) e.lt_bias
+
+theorem Ex.base_pow (e : Ex) : ∃ w : ℕ, 2 * e.bias = 2^w := by
+  unfold bias
+  split <;> exact ⟨_ + 1, (pow_succ' _ _).symm⟩
+
 /-- The packed integer of the checker is the packed value of `e.poly`. -/
-theorem Ex.dig_eq (e : Ex) :
-    ((dig (2 * (e.nrm + 1)) (e.nrm + 1) 5 e.poly (fun i => e.deg i) : ℕ) : ℤ) =
-      e.val (kron (2 * (e.nrm + 1)) 5 (fun i => e.deg i)) +
-        (offK (2 * (e.nrm + 1)) (e.nrm + 1) 5 (fun i => e.deg i) : ℕ) := by
+theorem Ex.dig_eq (e : Ex) {H : ℕ} (h : e.nrm < H) :
+    ((dig (2 * H) H 5 e.poly (fun i => e.deg i) : ℕ) : ℤ) =
+      e.val (kron (2 * H) 5 (fun i => e.deg i)) +
+        (offK (2 * H) H 5 (fun i => e.deg i) : ℕ) := by
   apply Int.cast_injective (α := ℝ)
   push_cast
-  have h := dig_cast (T := 2 * (e.nrm + 1)) (H := e.nrm + 1) (Nat.succ_pos _) 5 e.poly
+  have h := dig_cast (T := 2 * H) (lt_of_le_of_lt (Nat.zero_le _) h) 5 e.poly
     (fun i => e.deg i) e.degLE_poly
-    (small_of_norm1 _ 5 _ (Nat.lt_succ_of_le e.norm1_poly))
+    (small_of_norm1 _ 5 _ (e.norm1_poly.trans_lt h))
   rw [h, Ex.val_cast, Ex.eval_poly]
   congr 2
   funext i
@@ -600,14 +642,14 @@ theorem Ex.dig_eq (e : Ex) :
   · rfl
   · rw [kron_ge _ 5 _ i (by omega)]; simp
 
-theorem Ex.small_poly (e : Ex) : small (e.nrm + 1) 5 e.poly :=
-  small_of_norm1 _ 5 _ (Nat.lt_succ_of_le e.norm1_poly)
+theorem Ex.small_poly (e : Ex) {H : ℕ} (h : e.nrm < H) : small H 5 e.poly :=
+  small_of_norm1 _ 5 _ (e.norm1_poly.trans_lt h)
 
 theorem Ex.nonnegC_of_nonneg {e : Ex} (he : e.nonneg = true) : nonnegC 5 e.poly := by
   simp only [Ex.nonneg, Bool.and_eq_true, decide_eq_true_eq] at he
   have h := he.2
-  rw [← Ex.dig_eq, Int.toNat_natCast] at h
-  exact nnK_dig rfl (Nat.succ_pos _) 5 _ _ e.degLE_poly e.small_poly h
+  rw [← e.dig_eq e.lt_bias, Int.toNat_natCast] at h
+  exact nnK_dig rfl e.bias_pos e.base_pow 5 _ _ e.degLE_poly (e.small_poly e.lt_bias) h
 
 /-! ### Variables beyond the fifth do not matter -/
 
@@ -791,16 +833,16 @@ theorem Ex.pos_sound {e : Ex} {j0 : Bool} (he : e.pos j0 = true) (F : (ℕ → �
   rw [Ex.F_eq_evalB F hF h t ht]
   simp only [Ex.pos, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at he
   obtain ⟨⟨⟨-, hnn⟩, htop⟩, hbot⟩ := he
-  rw [← Ex.dig_eq, Int.toNat_natCast] at hnn htop hbot
-  have hT : 2 * (e.nrm + 1) = 2 * (e.nrm + 1) := rfl
-  have hH : 0 < e.nrm + 1 := Nat.succ_pos _
+  rw [← e.dig_eq e.lt_bias, Int.toNat_natCast] at hnn htop hbot
+  have hT : 2 * e.bias = 2 * e.bias := rfl
+  have hH : 0 < e.bias := e.bias_pos
   have hd := e.degLE_poly
-  have hs := e.small_poly
-  have hnnC : nonnegC 5 e.poly := nnK_dig hT hH 5 _ _ hd hs hnn
+  have hs := e.small_poly e.lt_bias
+  have hnnC : nonnegC 5 e.poly := nnK_dig hT hH e.base_pow 5 _ _ hd hs hnn
   have hd4 : ∀ k, degLE 4 ((toL e.poly).getD k (zero 4)) (fun i => e.deg (i + 1)) := fun k =>
     getD_ind (fun c => degLE 4 c (fun i => e.deg (i + 1))) _ k (degLE_zero 4 _) hd.2
-  have hs4 : ∀ k, small (e.nrm + 1) 4 ((toL e.poly).getD k (zero 4)) := fun k =>
-    getD_ind (small (e.nrm + 1) 4) _ k (small_zero hH 4) hs
+  have hs4 : ∀ k, small e.bias 4 ((toL e.poly).getD k (zero 4)) := fun k =>
+    getD_ind (small e.bias 4) _ k (small_zero hH 4) hs
   have ht' : ∀ i < 4, 0 ≤ tail t i ∧ tail t i ≤ 1 := fun i hi => ht (i + 1) (by omega)
   have h0 := ht 0 (by omega)
   have hnn' : ∀ c ∈ toL e.poly, 0 ≤ evalB 4 c (fun i => e.deg (i + 1)) (tail t) :=
