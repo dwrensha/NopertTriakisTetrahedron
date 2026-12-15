@@ -320,6 +320,223 @@ def certOK (b : Box) (ts : List Term) : Bool :=
   -- the displacement, for every choice of outer vertices
   (choices (ts.map (·.ts))).all fun us => nonnegB 5 (strip b 1 (g.disp ts us).1)
 
+/-! ### The certificate in homogenized coordinates, Kronecker-packed
+
+With `tᵢ ∈ [0,1)` the box coordinate and `zᵢ = tᵢ / (1 - tᵢ) ≥ 0`, `den · xᵢ · (1 + zᵢ) =
+Aᵢ + (Aᵢ + Bᵢ) zᵢ`. The view `(κp, κq, κ)` and the Cayley lift `(1, r)` are multi-affine in the
+`xᵢ`, so after multiplying by the factors `1 + zᵢ` of their variables they are polynomials in `z`
+with small integer coefficients. The displacement is linear in the view and quadratic in the
+lift, hence a polynomial in `z` times a positive factor; it is nonnegative on the box once all its
+coefficients are. (These are the tensor Bernstein coefficients, up to binomial factors.)
+
+The polynomial is an expression `Ex`. The checker never expands it: it evaluates it at
+`zᵢ = T^{eᵢ}` (one integer whose balanced base-`T` digits are the coefficients, since `T` exceeds
+twice the sum of their absolute values, bounded by `Ex.nrm`) and reads off the signs. -/
+
+/-- Polynomial expressions in `z₀ … z₄`. -/
+inductive Ex where
+  | c (k : ℤ)
+  /-- `lo + w zᵢ` -/
+  | aff (i : ℕ) (lo w : ℤ)
+  | add (a b : Ex)
+  | mul (a b : Ex)
+  | smul (k : ℤ) (a : Ex)
+
+namespace Ex
+
+def sub (a b : Ex) : Ex := add a (smul (-1) b)
+
+/-- The value at integers. -/
+def val (Z : ℕ → ℤ) : Ex → ℤ
+  | c k => k
+  | aff i lo w => lo + w * Z i
+  | add a b => a.val Z + b.val Z
+  | mul a b => a.val Z * b.val Z
+  | smul k a => k * a.val Z
+
+/-- A bound for the sum of the absolute values of the coefficients. -/
+def nrm : Ex → ℕ
+  | c k => k.natAbs
+  | aff _ lo w => lo.natAbs + w.natAbs
+  | add a b => a.nrm + b.nrm
+  | mul a b => a.nrm * b.nrm
+  | smul k a => k.natAbs * a.nrm
+
+/-- A bound for the degree in `zᵢ`. -/
+def deg (i : ℕ) : Ex → ℕ
+  | c _ => 0
+  | aff j _ _ => if j = i then 1 else 0
+  | add a b => max (a.deg i) (b.deg i)
+  | mul a b => a.deg i + b.deg i
+  | smul _ a => a.deg i
+
+end Ex
+
+/-- The number of coefficients of a polynomial in `n` variables of degrees `≤ ds`. -/
+def blk : ℕ → (ℕ → ℕ) → ℕ
+  | 0, _ => 1
+  | n + 1, ds => (ds 0 + 1) * blk n (fun i => ds (i + 1))
+
+/-- The Kronecker point: `z₀ = T^{blk of the other variables}`, and so on. -/
+def kron (T : ℕ) : ℕ → (ℕ → ℕ) → ℕ → ℤ
+  | 0, _, _ => 0
+  | n + 1, ds, 0 => ((T ^ blk n (fun i => ds (i + 1)) : ℕ) : ℤ)
+  | n + 1, ds, i + 1 => kron T n (fun i => ds (i + 1)) i
+
+/-- `H` in each of the `blk` base-`T` digits. -/
+def offK (T H : ℕ) : ℕ → (ℕ → ℕ) → ℕ
+  | 0, _ => H
+  | n + 1, ds =>
+    let B := T ^ blk n (fun i => ds (i + 1))
+    ((List.range (ds 0 + 1)).map fun k => B ^ k * offK T H n (fun i => ds (i + 1))).sum
+
+/-- Every base-`T` digit is `≥ H`. -/
+def nnK (T H : ℕ) : (n : ℕ) → (ℕ → ℕ) → ℕ → Bool
+  | 0, _, u => decide (H ≤ u)
+  | n + 1, ds, u =>
+    let B := T ^ blk n (fun i => ds (i + 1))
+    (List.range (ds 0 + 1)).all fun k => nnK T H n (fun i => ds (i + 1)) (u / B ^ k % B)
+
+/-- All coefficients of the polynomial `e` are `≥ 0`: with `H > Σ |coefficients|` and `T = 2H`,
+the packed value plus `H` in every digit has all its digits `≥ H`. -/
+def Ex.nonneg (e : Ex) : Bool :=
+  let H := e.nrm + 1
+  let T := 2 * H
+  let ds := fun i => e.deg i
+  let u := e.val (kron T 5 ds) + (offK T H 5 ds : ℕ)
+  decide (0 ≤ u) && nnK T H 5 ds u.toNat
+
+/-- Every base-`T` digit is `> H`. -/
+def ppK (T H : ℕ) : (n : ℕ) → (ℕ → ℕ) → ℕ → Bool
+  | 0, _, u => decide (H < u)
+  | n + 1, ds, u =>
+    let B := T ^ blk n (fun i => ds (i + 1))
+    (List.range (ds 0 + 1)).all fun k => ppK T H n (fun i => ds (i + 1)) (u / B ^ k % B)
+
+/-- All coefficients are `≥ 0`, those of top degree in `z₀` are `> 0` and, unless `j0`, so are
+those of degree `0` in `z₀`: the polynomial is positive on the box, except possibly (when `j0`)
+on the face `t₀ = 0`. -/
+def Ex.pos (j0 : Bool) (e : Ex) : Bool :=
+  let H := e.nrm + 1
+  let T := 2 * H
+  let ds := fun i => e.deg i
+  let ds' := fun i => e.deg (i + 1)
+  let u := e.val (kron T 5 ds) + (offK T H 5 ds : ℕ)
+  let B := T ^ blk 4 ds'
+  decide (0 ≤ u) && nnK T H 5 ds u.toNat &&
+    ppK T H 4 ds' (u.toNat / B ^ ds 0 % B) && (j0 || ppK T H 4 ds' (u.toNat % B))
+
+abbrev E3 := Ex × Ex × Ex
+
+/-- `1 + zᵢ` -/
+def one1 (i : ℕ) : Ex := .aff i 1 1
+
+/-- `den · xᵢ · (1 + zᵢ)` -/
+def Box.hom (b : Box) (i : ℕ) : Ex := .aff i (b.A i) (b.A i + b.B i)
+
+/-- The side directions `σ = c + u x₁` of the square around the edge-on view. -/
+def sideC (k : ℕ) : (ℤ × ℤ) × (ℤ × ℤ) :=
+  match k with
+  | 0 => ((1, 0), (0, 1)) | 1 => ((-1, 0), (0, 1)) | 2 => ((0, 1), (1, 0)) | _ => ((0, 1), (-1, 0))
+
+/-- `(κp, κq, κ)` times the view scale. -/
+def Box.viewH (b : Box) : E3 :=
+  let d : ℤ := b.den
+  let o := one1
+  let h := b.hom
+  if b.vc = 0 then (.mul (h 0) (o 1), .mul (o 0) (h 1), .smul d (.mul (o 0) (o 1))) else
+  let σ : ℤ × ℤ → Ex := fun cu => .add (.smul (cu.1 * d) (o 1)) (.smul cu.2 (h 1))
+  let σpq := sideC (b.vc - 1)
+  match b.jt with
+  | 1 =>
+    let s := Ex.mul (h 0) (h 4)
+    let one := Ex.smul (d ^ 3) (.mul (.mul (o 0) (o 1)) (o 4))
+    (.add (.smul 9 one) (.smul 31 (.mul s (σ σpq.1))),
+      .add (.smul 9 one) (.smul 31 (.mul s (σ σpq.2))), .smul 31 one)
+  | _ =>
+    let one := Ex.smul (d ^ 2) (.mul (o 0) (o 1))
+    (.add (.smul 9 one) (.smul 31 (.mul (h 0) (σ σpq.1))),
+      .add (.smul 9 one) (.smul 31 (.mul (h 0) (σ σpq.2))), .smul 31 one)
+
+/-- `(1, r)` times the lift scale. -/
+def Box.liftH (b : Box) : Ex × E3 :=
+  let d : ℤ := b.den
+  let o := one1
+  let h := b.hom
+  let ρ1 : Ex × Ex := match b.jt with
+    | 0 => (h 4, .smul d (o 4))
+    | 1 => (h 0, .smul d (o 0))
+    | _ => (.mul (h 0) (h 4), .smul (d ^ 2) (.mul (o 0) (o 4)))
+  let o23 := Ex.mul (o 2) (o 3)
+  let cs : Ex := .smul ((if b.face % 2 = 0 then 1 else -1) * d) o23
+  let c2 : Ex := .mul (h 2) (o 3)
+  let c3 : Ex := .mul (o 2) (h 3)
+  let c : E3 := match b.face / 2 with
+    | 0 => (cs, c2, c3)
+    | 1 => (c2, cs, c3)
+    | _ => (c2, c3, cs)
+  (.smul d (.mul ρ1.2 o23), .mul ρ1.1 c.1, .mul ρ1.1 c.2.1, .mul ρ1.1 c.2.2)
+
+/-- `a·X` for a constant vector `X`. -/
+def dotC (a : E3) (X : ℤ × ℤ × ℤ) : Ex :=
+  .add (.add (.smul X.1 a.1) (.smul X.2.1 a.2.1)) (.smul X.2.2 a.2.2)
+
+def dotE (a c : E3) : Ex := .add (.add (.mul a.1 c.1) (.mul a.2.1 c.2.1)) (.mul a.2.2 c.2.2)
+
+def crossC (a X : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ :=
+  (a.2.1 * X.2.2 - a.2.2 * X.2.1, a.2.2 * X.1 - a.1 * X.2.2, a.1 * X.2.1 - a.2.1 * X.1)
+
+/-- `Σₜ wₜ Xₜ` -/
+def wsum (ws : List ℤ) (X : List (ℤ × ℤ × ℤ)) : ℤ × ℤ × ℤ :=
+  ((ws.zip X).map fun wx => (wx.1 * wx.2.1, wx.1 * wx.2.2.1, wx.1 * wx.2.2.2)).foldr
+    (fun a c => (a.1 + c.1, a.2.1 + c.2.1, a.2.2 + c.2.2)) (0, 0, 0)
+
+/-- The displacement `Σ W·(N S) - D Σ W·T`, times `40`, the view scale and the square of the lift
+scale. With `W = w₀ a + w₁ b`, `a = (-κp, κ, 0)`, `b = (-κq, 0, κ)`, and the constant vectors
+`α = Σ w₀ S`, `β = Σ w₁ S`, `α' = Σ w₀ T`, `β' = Σ w₁ T`, it is
+
+`(1 - |r|²)(a·α + b·β) + 2 ((a·r)(r·α) + (b·r)(r·β)) + 2 (a·(r × α) + b·(r × β))
+  - (1 + |r|²)(a·α' + b·β')`. -/
+def gapE (b : Box) (ts : List Term) (us : List ℕ) : Ex :=
+  let v := b.viewH
+  let l := b.liftH
+  let one := l.1
+  let r := l.2
+  let S := ts.map fun t => vtx t.s
+  let U := us.map vtx
+  let α := wsum (ts.map (·.w.1)) S
+  let β := wsum (ts.map (·.w.2)) S
+  let α' := wsum (ts.map (·.w.1)) U
+  let β' := wsum (ts.map (·.w.2)) U
+  -- `a·X` and `b·X`
+  let da : E3 → Ex := fun X => Ex.add (.smul (-1) (.mul v.1 X.1)) (.mul v.2.2 X.2.1)
+  let db : E3 → Ex := fun X => Ex.add (.smul (-1) (.mul v.2.1 X.1)) (.mul v.2.2 X.2.2)
+  -- `a·X + b·Y` for constant vectors
+  let cc : (ℤ × ℤ × ℤ) → (ℤ × ℤ × ℤ) → Ex := fun X Y =>
+    Ex.add (.add (.smul (-X.1) v.1) (.smul (-Y.1) v.2.1)) (.smul (X.2.1 + Y.2.2) v.2.2)
+  -- `r × X` for a constant vector
+  let rx : (ℤ × ℤ × ℤ) → E3 := fun X =>
+    (Ex.add (.smul X.2.2 r.2.1) (.smul (-X.2.1) r.2.2),
+     Ex.add (.smul X.1 r.2.2) (.smul (-X.2.2) r.1),
+     Ex.add (.smul X.2.1 r.1) (.smul (-X.1) r.2.1))
+  let one2 := Ex.mul one one
+  let rr := dotE r r
+  let quad := Ex.add (.mul (da r) (dotC r α)) (.mul (db r) (dotC r β))
+  let lin := Ex.mul one (.add (da (rx α)) (db (rx β)))
+  ((Ex.add (.add (.mul (one2.sub rr) (cc α β)) (.smul 2 quad)) (.smul 2 lin)).sub
+    (.mul (.add one2 rr) (cc α' β')))
+
+def certOKH (b : Box) (ts : List Term) : Bool :=
+  -- directions: nonzero, summing to zero
+  !ts.isEmpty && ts.all (fun t => t.w ≠ (0, 0)) && ts.length ≤ 3 &&
+  (ts.foldl (fun a t => a + t.w.1) 0 == 0) && (ts.foldl (fun a t => a + t.w.2) 0 == 0) &&
+  ts.all (fun t => t.s < 8 && t.ts.all (· < 8) && !t.ts.isEmpty) &&
+  -- domination
+  ts.all (fun t => (List.range 8).all fun v => t.ts.contains v ||
+    t.ts.any fun u => domCorners b t.w (vsub (vtx u) (vtx v))) &&
+  -- the displacement, for every choice of outer vertices
+  (choices (ts.map (·.ts))).all fun us => (gapE b ts us).nonneg
+
 /-- `symMatrix` entries -/
 def symZ (k : ℕ) (i j : ℕ) : ℤ :=
   if h : k < 24 ∧ i < 3 ∧ j < 3 then (symMatrix ⟨k, h.1⟩ ⟨i, h.2.1⟩ ⟨j, h.2.2⟩).num else 0
@@ -345,18 +562,56 @@ def flipPoly (g : Geo) (k : ℕ) : Dy :=
 
 def absLo (lo hi : ℚ) : ℚ := if 0 < lo then lo else if hi < 0 then -hi else 0
 
+/-- The Cayley numerator in terms of the lift, times the square of the lift scale. -/
+def numE (b : Box) : E3 × E3 × E3 :=
+  let l := b.liftH
+  let one := l.1
+  let x := l.2.1
+  let y := l.2.2.1
+  let z := l.2.2.2
+  let m := Ex.mul
+  let a := Ex.add
+  let two := Ex.smul 2
+  let one2 := m one one
+  let xx := m x x
+  let yy := m y y
+  let zz := m z z
+  ((a (a one2 xx) ((a yy zz).smul (-1)), two ((m x y).sub (m one z)), two (a (m x z) (m one y))),
+   (two (a (m x y) (m one z)), a (a one2 yy) ((a xx zz).smul (-1)), two ((m y z).sub (m one x))),
+   (two ((m x z).sub (m one y)), two (a (m y z) (m one x)), a (a one2 zz) ((a xx yy).smul (-1))))
+
+def entryE (r : E3) : ℕ → Ex
+  | 0 => r.1 | 1 => r.2.1 | _ => r.2.2
+
+/-- The flip Dirichlet inequality of `SymIndex k`, times `|n|² D` and the squares of the scales:
+`2 nᵀ (N g) n - |n|² (tr (N g) + tr N)` with `n = κ (1, p, q)`. -/
+def flipE (b : Box) (k : ℕ) : Ex :=
+  let v := b.viewH
+  let N := numE b
+  let n : ℕ → Ex := fun i => match i with | 0 => v.2.2 | 1 => v.1 | _ => v.2.1
+  let Nij : ℕ → ℕ → Ex := fun i j =>
+    entryE (match i with | 0 => N.1 | 1 => N.2.1 | _ => N.2.2) j
+  let Ng : ℕ → ℕ → Ex := fun i j =>
+    (List.range 3).foldl (fun (a : Ex) l => a.add ((Nij i l).smul (symZ k l j))) (Ex.c 0)
+  let r3 := List.range 3
+  let quad := r3.foldl (fun (a : Ex) i => r3.foldl (fun (a : Ex) j =>
+    a.add (((n i).mul (n j)).mul (Ng i j))) a) (Ex.c 0)
+  let n2 := r3.foldl (fun (a : Ex) i => a.add ((n i).mul (n i))) (Ex.c 0)
+  let tr := r3.foldl (fun (a : Ex) i => a.add ((Ng i i).add (Nij i i))) (Ex.c 0)
+  (quad.smul 2).sub (n2.mul tr)
+
 def domOK (b : Box) (k : ℕ) : Bool :=
-  let g := Geo.of b
-  let pos : Dy → Bool := fun f => posB 5 (strip b 6 f.1)
+  let v := b.viewH
+  let pos : Ex → Bool := fun f => f.pos (decide (b.jt ≠ 0 ∧ b.l 0 = 0))
   match k with
-  | 0 => pos (g.sub g.q g.p)
-  | 1 => pos (dsmul (-1) g.q)
-  | 2 => pos (g.sub g.p (dconst g.kappa))
+  | 0 => pos (v.2.1.sub v.1)
+  | 1 => pos (v.2.1.smul (-1))
+  | 2 => pos (v.1.sub v.2.2)
   | 3 =>
     let ρlo := match b.jt with | 0 => b.l 4 | 1 => b.l 0 | _ => b.l 0 * b.l 4
     decide (0 ≤ b.l 0 ∧ 0 ≤ b.l 4 ∧
       1 < ρlo * (1 + absLo (b.l 2) (b.h 2) + absLo (b.l 3) (b.h 3)))
-  | k => decide (16 ≤ k ∧ k < 28) && pos (flipPoly g (k - 4))
+  | k => decide (16 ≤ k ∧ k < 28) && pos (flipE b (k - 4))
 
 def holeOK (b : Box) (k : ℕ) : Bool :=
   b.vc = 0 && b.jt = 0 &&
@@ -384,7 +639,7 @@ def Tree.check (b : Box) : Tree → Bool
   | .split i l r => decide (i < 5) && l.check (b.split i).1 && r.check (b.split i).2
   | .hole k => holeOK b k
   | .dom k => domOK b k
-  | .cert ts => certOK b ts
+  | .cert ts => certOKH b ts
   | .fail => false
   | .ext => true
 

@@ -181,7 +181,7 @@ theorem Tree.check_sound (hcorner : CornerCovered) :
         hr x h
   | .hole k, b, hedge, _, hok, x, hx => holeOK_sound hcorner hedge hok hx
   | .dom k, b, _, _, hok, x, hx => domOK_sound hok hx
-  | .cert ts, b, _, _, hok, x, hx => certOK_sound hok hx
+  | .cert ts, b, _, _, hok, x, hx => certOKH_sound hok hx
   | .fail, b, _, _, hok, _, _ => by simp [Tree.check] at hok
   | .ext, b, _, hext, _, x, hx => hext b (by simp [Tree.exts]) x hx
 
