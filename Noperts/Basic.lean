@@ -79,7 +79,7 @@ def RxC : AddChar ℝ (ℝ³ →L[ℝ] ℝ³) where
     ext v i; fin_cases i <;> simp [RxL, Matrix.vecHead, Matrix.vecTail]
   map_add_eq_mul' α β := by
     ext v i
-    fin_cases i <;> (simp [RxL, Matrix.vecHead, Matrix.vecTail, cos_add, sin_add]; try ring)
+    fin_cases i <;> simp [RxL, Matrix.vecHead, Matrix.vecTail, cos_add, sin_add] <;> ring
 
 @[simp]
 noncomputable
@@ -98,7 +98,7 @@ def RyC : AddChar ℝ (ℝ³ →L[ℝ] ℝ³) where
     ext v i; fin_cases i <;> simp [RyL,  Matrix.vecHead, Matrix.vecTail]
   map_add_eq_mul' α β := by
     ext v i
-    fin_cases i <;> (simp [RyL, Matrix.vecHead, Matrix.vecTail, cos_add, sin_add]; try ring)
+    fin_cases i <;> simp [RyL, Matrix.vecHead, Matrix.vecTail, cos_add, sin_add] <;> ring
 
 @[simp]
 noncomputable
@@ -118,10 +118,9 @@ def RzC : AddChar ℝ (ℝ³ →L[ℝ] ℝ³) where
     fin_cases i <;> simp [RzL, Matrix.vecHead, Matrix.vecTail]
   map_add_eq_mul' a b := by
     ext v i
-    fin_cases i <;> {
-      simp [RzL, Fin.sum_univ_succ, Matrix.toLpLin_apply, Matrix.mulVec_eq_sum, Rz_mat, cos_add, sin_add];
-      try ring_nf
-    }
+    fin_cases i <;>
+      simp [RzL, Fin.sum_univ_succ, Matrix.toLpLin_apply, Matrix.mulVec_eq_sum, Rz_mat, cos_add, sin_add] <;>
+      ring_nf
 
 lemma RzC_coe : RzC = RzL := rfl
 

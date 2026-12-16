@@ -367,7 +367,6 @@ theorem domOK_sound {b : Box} {k : ℕ} (hok : domOK b k = true) {x : ℕ → �
         _ ≤ _ := by
           have n2 : (0 : ℝ) ≤ (absLo (b.l 2) (b.h 2) : ℝ) := by exact_mod_cast absLo_nonneg _ _
           have n3 : (0 : ℝ) ≤ (absLo (b.l 3) (b.h 3) : ℝ) := by exact_mod_cast absLo_nonneg _ _
-          push_cast
           apply mul_le_mul hρ.1 (by linarith) (by linarith) (le_trans hρ.2 hρ.1)
     linarith
   | k + 4, hok =>
@@ -380,7 +379,7 @@ theorem domOK_sound {b : Box} {k : ℕ} (hok : domOK b k = true) {x : ℕ → �
       have hflip := hred.2.2 ⟨k, hk⟩ (by simp [isFlip]; omega)
       have hview := matches_view hP
       obtain ⟨hv0, h1, h2, hPx, hPy, hPz⟩ := hP
-      rw [viewHalfTurn_eq, relAct, if_pos (by simp [isFlip]; omega), hview, hPx, hPy, hPz]
+      rw [viewHalfTurn_eq, relAct, ite_eq_left (by simp [isFlip]; omega), hview, hPx, hPy, hPz]
         at hflip
       set r := b.rR x
       set D := cayleyDenom (r 0) (r 1) (r 2)

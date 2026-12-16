@@ -24,7 +24,7 @@ noncomputable abbrev tr' := LinearMap.trace ℝ (Fin 3 → ℝ)
 lemma tr_RzL {α : ℝ} : tr (RzL α) = 1 + 2 * Real.cos α :=
   calc tr (RzL α)
   _ = tr' ((Rz_mat α).toLin') := by simp [RzL, Matrix.toLpLin_eq_toLin]
-  _ = Matrix.trace (Rz_mat α) := by rw [Matrix.trace_toLin'_eq]
+  _ = Matrix.trace (Rz_mat α) := by rw [Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq]
   _ = 1 + 2 * cos α := by
     simp [Matrix.trace, Fin.sum_univ_three]
     ring_nf

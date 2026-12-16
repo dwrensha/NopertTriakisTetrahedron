@@ -92,7 +92,7 @@ lemma bounds_kappa_RM
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -108,7 +108,7 @@ lemma bounds_kappa_R'M
   have h_bridge :
       @inner ℝ ℝ² _ (rotR'ℚℝ (α:ℝ) (rotMℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotR'ℚ α (rotMℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotR'ℚ, rotMℚ, Matrix.toLin'_apply]
+    simp only [rotR'ℚ, rotMℚ]
     exact inner_two_bridge _ _ _ _ (rotR'ℚ_mat_castℝ α) (rotMℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -124,7 +124,7 @@ lemma bounds_kappa_RMθ
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMθℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMθℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMθℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMθℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMθℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -140,7 +140,7 @@ lemma bounds_kappa_RMφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMφℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMφℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMφℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -156,7 +156,7 @@ lemma bounds_kappa_R'Mθ
   have h_bridge :
       @inner ℝ ℝ² _ (rotR'ℚℝ (α:ℝ) (rotMθℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotR'ℚ α (rotMθℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotR'ℚ, rotMθℚ, Matrix.toLin'_apply]
+    simp only [rotR'ℚ, rotMθℚ]
     exact inner_two_bridge _ _ _ _ (rotR'ℚ_mat_castℝ α) (rotMθℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -172,7 +172,7 @@ lemma bounds_kappa_R'Mφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotR'ℚℝ (α:ℝ) (rotMφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotR'ℚ α (rotMφℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotR'ℚ, rotMφℚ, Matrix.toLin'_apply]
+    simp only [rotR'ℚ, rotMφℚ]
     exact inner_two_bridge _ _ _ _ (rotR'ℚ_mat_castℝ α) (rotMφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -188,7 +188,7 @@ lemma bounds_kappa_RMθθ
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMθθℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMθθℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMθθℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMθθℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMθθℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -204,7 +204,7 @@ lemma bounds_kappa_RMθφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMθφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMθφℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMθφℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMθφℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMθφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -220,7 +220,7 @@ lemma bounds_kappa_RMφφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotRℚℝ (α:ℝ) (rotMφφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_))) (toR2 w) =
       ((rotRℚ α (rotMφφℚ θ φ P_) ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotRℚ, rotMφφℚ, Matrix.toLin'_apply]
+    simp only [rotRℚ, rotMφφℚ]
     exact inner_two_bridge _ _ _ _ (rotRℚ_mat_castℝ α) (rotMφφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_four_kappa
@@ -236,7 +236,7 @@ lemma bounds_kappa_M
   have h_bridge :
       @inner ℝ ℝ² _ (rotMℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMℚ, Matrix.toLin'_apply]
+    simp only [rotMℚ]
     exact inner_one_bridge _ _ (rotMℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa
@@ -250,7 +250,7 @@ lemma bounds_kappa_Mθ
   have h_bridge :
       @inner ℝ ℝ² _ (rotMθℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMθℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMθℚ, Matrix.toLin'_apply]
+    simp only [rotMθℚ]
     exact inner_one_bridge _ _ (rotMθℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa
@@ -264,7 +264,7 @@ lemma bounds_kappa_Mφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotMφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMφℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMφℚ, Matrix.toLin'_apply]
+    simp only [rotMφℚ]
     exact inner_one_bridge _ _ (rotMφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa
@@ -278,7 +278,7 @@ lemma bounds_kappa_Mθθ
   have h_bridge :
       @inner ℝ ℝ² _ (rotMθθℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMθθℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMθθℚ, Matrix.toLin'_apply]
+    simp only [rotMθθℚ]
     exact inner_one_bridge _ _ (rotMθθℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa
@@ -292,7 +292,7 @@ lemma bounds_kappa_Mθφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotMθφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMθφℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMθφℚ, Matrix.toLin'_apply]
+    simp only [rotMθφℚ]
     exact inner_one_bridge _ _ (rotMθφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa
@@ -306,7 +306,7 @@ lemma bounds_kappa_Mφφ
   have h_bridge :
       @inner ℝ ℝ² _ (rotMφφℚℝ (θ:ℝ) (φ:ℝ) (toR3 P_)) (toR2 w) =
       ((rotMφφℚ θ φ P_ ⬝ᵥ w : ℚ) : ℝ) := by
-    simp only [rotMφφℚ, Matrix.toLin'_apply]
+    simp only [rotMφφℚ]
     exact inner_one_bridge _ _ (rotMφφℚ_mat_castℝ θ φ) _ _
   rw [← h_bridge]
   exact inner_three_kappa

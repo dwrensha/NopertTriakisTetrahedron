@@ -212,9 +212,9 @@ theorem dom_ml3 (b : Box) (w : ℤ × ℤ) (X : ℤ × ℤ × ℤ) :
         w.2 * Box.sideQ (b.vc - 1) u = α + β * u := by
       rcases b.vc - 1 with _ | _ | _ | k
       · exact ⟨w.1, w.2, fun u => by simp [Box.sideP, Box.sideQ]⟩
-      · exact ⟨-w.1, w.2, fun u => by simp [Box.sideP, Box.sideQ]; try ring⟩
-      · exact ⟨w.2, w.1, fun u => by simp [Box.sideP, Box.sideQ]; try ring⟩
-      · exact ⟨-w.2, w.1, fun u => by simp [Box.sideP, Box.sideQ]; try ring⟩
+      · exact ⟨-w.1, w.2, fun u => by simp [Box.sideP, Box.sideQ]⟩
+      · exact ⟨w.2, w.1, fun u => by simp [Box.sideP, Box.sideQ]; ring⟩
+      · exact ⟨-w.2, w.1, fun u => by simp [Box.sideP, Box.sideQ]; ring⟩
     have C0 : ℝ := 0
     rcases hj : b.jt with _ | _ | j
     · refine ⟨![(X.1 : ℝ) * (-(w.1 : ℝ) - w.2) * (9 / 31) + (w.1 * X.2.1 + w.2 * X.2.2),
@@ -255,7 +255,7 @@ theorem cornerPQ_eq (b : Box) (u0 u1 u4 : Bool) :
   have e : ((edgeP : ℚ) : ℝ) = 9 / 31 := by norm_num [edgeP]
   unfold Box.cornerPQ pAt qAt Box.pR Box.qR Box.sR Box.kR Box.kappa Box.cornerE
   by_cases hvc : b.vc = 0
-  · simp only [hvc, if_true]; push_cast; rw [h0, h1]; constructor <;> ring
+  · simp only [hvc, ite_true]; push_cast; rw [h0, h1]; constructor <;> ring
   · simp only [hvc, ite_false]
     rcases hj : b.jt with _ | _ | j <;>
     rcases hk : b.vc - 1 with _ | _ | _ | k <;>
@@ -271,7 +271,7 @@ theorem domCorners_sound {b : Box} {w : ℤ × ℤ} {X : ℤ × ℤ × ℤ}
   have hκ : (0 : ℝ) < b.kR := by unfold Box.kR Box.kappa; split <;> norm_num
   have hc : ∀ u0 u1 u4 : Bool, 0 ≤ ml3 P (cornerR b 0 u0) (cornerR b 1 u1) (cornerR b 4 u4) := by
     intro u0 u1 u4
-    simp only [domCorners, List.all_eq_true, List.mem_cons, List.mem_singleton,
+    simp only [domCorners, List.all_eq_true, List.mem_cons,
       List.not_mem_nil, or_false, decide_eq_true_eq] at hok
     have h := hok u0 (by cases u0 <;> simp) u1 (by cases u1 <;> simp) u4 (by cases u4 <;> simp)
     have hr : (0 : ℝ) ≤ ((X.1 * (-w.1 * (b.cornerPQ u0 u1 u4).1 - w.2 * (b.cornerPQ u0 u1 u4).2) +

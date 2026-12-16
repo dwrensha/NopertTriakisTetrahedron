@@ -127,8 +127,7 @@ private theorem rotRM_eq_rz_comp (theta phi alpha : ℝ) :
   rw [rotRM_eq_rotRM_mat, rotRM_eq_rotRM_mat]
   ext v
   simp only [ContinuousLinearMap.comp_apply, RzL,
-    LinearMap.coe_toContinuousLinearMap', Matrix.ofLp_toLpLin,
-    Matrix.toLin'_apply]
+    LinearMap.coe_toContinuousLinearMap', Matrix.ofLp_toLpLin]
   rw [hmat, Matrix.mulVec_mulVec]
 
 private theorem rotRMQCLM_eq_comp (theta phi alpha : ℚ) :
@@ -143,7 +142,7 @@ private theorem rotRMQCLM_eq_comp (theta phi alpha : ℚ) :
   ext v
   simp only [rotRMQCLM, rzQCLM, frameQCLM,
     ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+    Matrix.ofLp_toLpLin]
   rw [hmap, Matrix.mulVec_mulVec]
 
 theorem rotRMQ_difference_norm_bounded

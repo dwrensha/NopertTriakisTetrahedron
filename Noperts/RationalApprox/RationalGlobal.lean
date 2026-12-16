@@ -177,7 +177,7 @@ local macro "dot_eq_tac" : tactic =>
       RationalApprox.rotRℚ_mat, RationalApprox.rotR'ℚ_mat, RationalApprox.rotMℚ_mat,
       RationalApprox.rotMθℚ_mat, RationalApprox.rotMφℚ_mat, RationalApprox.rotMθθℚ_mat,
       RationalApprox.rotMθφℚ_mat, RationalApprox.rotMφφℚ_mat,
-      Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Fin.sum_univ_two,
+      Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Fin.sum_univ_two,
       Matrix.cons_val_zero, Matrix.cons_val_one]
     ring))
 

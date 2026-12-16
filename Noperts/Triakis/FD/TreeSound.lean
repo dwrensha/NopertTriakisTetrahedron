@@ -40,7 +40,7 @@ theorem cR_abs_le {b : Box} {x : ℕ → ℝ} (h2 : |x 2| ≤ 1) (h3 : |x 3| ≤
 theorem holeOK_sound (hcorner : CornerGood) {b : Box} (hedge : b.vc = 0 → EdgeGood) {k : ℕ}
     (hok : holeOK b k = true) {x : ℕ → ℝ} (hx : b.InBox x) : b.Good x := by
   unfold holeOK at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hvc, hjt⟩, hc⟩, hk⟩ := hok
   obtain ⟨hl2, hh2, hl3, hh3, hl4⟩ := hc
   have hb := fun i (hi : i < 5) => hx i hi
@@ -71,7 +71,7 @@ theorem holeOK_sound (hcorner : CornerGood) {b : Box} (hedge : b.vc = 0 → Edge
     exact mul_le_of_le_one_right hρ0 (cR_abs_le c2 c3 i)
   match k, hk with
   | 0, hk =>
-    simp only [decide_eq_true_eq, Bool.and_eq_true] at hk
+    simp only [decide_eq_true_eq] at hk
     obtain ⟨hS, hT, he⟩ := hk
     apply hcorner
     · have : 4 * (1 - (b.l 0 : ℝ)) ≤ 1 + b.l 0 := by exact_mod_cast hS
@@ -82,7 +82,7 @@ theorem holeOK_sound (hcorner : CornerGood) {b : Box} (hedge : b.vc = 0 → Edge
       have : 4 * (b.h 4 : ℝ) ≤ 1 := by exact_mod_cast he
       linarith [hr i]
   | 1, hk =>
-    simp only [decide_eq_true_eq, Bool.and_eq_true] at hk
+    simp only [decide_eq_true_eq] at hk
     obtain ⟨hl0, hh0, hl1, hh1, hh4⟩ := hk
     apply hedge hvc
     · rw [hpx, abs_le]; constructor
@@ -185,43 +185,49 @@ theorem face_data (r : Fin 3 → ℝ) (hρ : 0 < max (max |r 0| |r 1|) |r 2|) :
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> (try field_simp)
+    linarith
   · refine ⟨1, by norm_num, r 1 / ρ, r 2 / ρ, hv 1, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> field_simp
+    linarith
   · refine ⟨2, by norm_num, r 0 / ρ, r 2 / ρ, hv 0, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> (try field_simp)
+    linarith
   · refine ⟨3, by norm_num, r 0 / ρ, r 2 / ρ, hv 0, hv 2, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> field_simp
+    linarith
   · refine ⟨4, by norm_num, r 0 / ρ, r 1 / ρ, hv 0, hv 1, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> (try field_simp)
+    linarith
   · refine ⟨5, by norm_num, r 0 / ρ, r 1 / ρ, hv 0, hv 1, ?_⟩
     intro bx x hb h2 h3 i
     have hs := hs0
     simp only [Box.cR, hb, Box.faceSgn, CayleyFaces.faceSign] at hs ⊢
     norm_num at hs ⊢
-    (try rw [div_eq_iff hρ0] at hs)
-    fin_cases i <;> simp [h2, h3] <;> (try field_simp) <;> linarith
+    rw [div_eq_iff hρ0] at hs
+    fin_cases i <;> simp [h2, h3] <;> field_simp
+    linarith
 
 theorem side_data (dp dq : ℝ) : ∃ k < 4, ∃ u : ℝ, |u| ≤ 1 ∧
     max |dp| |dq| * Box.sideP k u = dp ∧ max |dp| |dq| * Box.sideQ k u = dq := by
@@ -298,9 +304,11 @@ theorem edge_good (hjoint : JointGood) : EdgeGood := by
   let b := jointRoot f k jt
   have hsR : b.sR x = sv ∧ b.ρR x = ρ := by
     by_cases h : sv ≤ ρ
-    · refine ⟨?_, ?_⟩ <;> simp [b, jointRoot, jt, Box.sR, Box.ρR, x, x0, x4, h] <;> field_simp
+    · refine ⟨?_, ?_⟩ <;> simp [b, jointRoot, jt, Box.sR, Box.ρR, x, x0, x4, h]
+      field_simp
     · have hsv0 : sv ≠ 0 := by intro h0; rw [h0] at h; exact h hρ.le
-      refine ⟨?_, ?_⟩ <;> simp [b, jointRoot, jt, Box.sR, Box.ρR, x, x0, x4, h] <;> field_simp
+      refine ⟨?_, ?_⟩ <;> simp [b, jointRoot, jt, Box.sR, Box.ρR, x, x0, x4, h]
+      field_simp
   have hx : b.InBox x := by
     intro i hi
     have hu' := abs_le.mp hu
@@ -319,11 +327,11 @@ theorem edge_good (hjoint : JointGood) : EdgeGood := by
   have hgood := hjoint f hf k hk jt (by simp only [jt]; split_ifs <;> simp) x hx
   have hvc : b.vc = 1 + k := rfl
   have hpx : b.pR x = p := by
-    rw [Box.pR, if_neg (by omega), hvc, Nat.add_sub_cancel_left, hsR.1]
+    rw [Box.pR, ite_eq_right (by omega), hvc, Nat.add_sub_cancel_left, hsR.1]
     show (edgeP : ℝ) + sv * Box.sideP k u = p
     linarith
   have hqx : b.qR x = q := by
-    rw [Box.qR, if_neg (by omega), hvc, Nat.add_sub_cancel_left, hsR.1]
+    rw [Box.qR, ite_eq_right (by omega), hvc, Nat.add_sub_cancel_left, hsR.1]
     show (edgeP : ℝ) + sv * Box.sideQ k u = q
     linarith
   have hrx : b.rR x = r := by

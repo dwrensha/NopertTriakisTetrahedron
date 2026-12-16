@@ -67,8 +67,7 @@ theorem exists_viewAct_inChamber (w : Fin 3 → ℝ) :
   have h3 := hcmp screenHalfTurn
   simp only [viewAct, symReal_19, symReal_15, symReal_screenHalfTurn,
     chamberScore, ite_true] at h19 h15 h3
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-    Matrix.transpose_apply] at h19 h15 h3
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h19 h15 h3
   refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 /-- The action of `O` on relative rotations at a fixed view: `b ∈ T` acts by
